@@ -1,769 +1,378 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f7f8fd">
-<title>Drop Four – Connect four for 2 to 4 players</title>
-<meta name="description" content="Play Connect Four with friends: on one device or online with a room link. 2 to 4 players, no sign-up.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2242%22 fill=%22%23ff4d6d%22/></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<style>
-:root{--h:265;--bd:hsl(var(--h) 70% 58%);--bd2:hsl(var(--h) 70% 48%);--soft:hsl(var(--h) 90% 96%);--line:hsl(var(--h) 30% 89%);--ink:hsl(var(--h) 40% 14%);--mute:hsl(var(--h) 12% 42%);--cs:min(11.5vw,62px);--pc:#ff4d6d;font-family:Fredoka,system-ui,sans-serif}
-*{box-sizing:border-box;margin:0}
-html{width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%}
-body{min-height:100vh;min-height:100dvh;width:100%;min-width:320px;color:var(--ink);background:#f7f8fd;display:grid;place-items:center;padding:20px;overflow-x:hidden;font-size:17px;-webkit-tap-highlight-color:transparent}
-
-/* Background glow: plain gradients moved with transform only (no blur filter), so it stays smooth on phones */
-body:before,body:after{content:"";position:fixed;z-index:-1;width:620px;height:620px;border-radius:50%;pointer-events:none;will-change:transform;animation:dr 18s ease-in-out infinite alternate}
-body:before{top:-260px;right:-220px;background:radial-gradient(circle,var(--bd) 0,transparent 68%);opacity:.32}
-body:after{bottom:-280px;left:-240px;background:radial-gradient(circle,#ffb703 0,transparent 68%);opacity:.3;animation-delay:-8s}
-@keyframes dr{to{transform:translate3d(-50px,60px,0) scale(1.12)}}
-
-main{width:100%;max-width:640px;text-align:center;margin:auto}
-h1{font-size:clamp(2.4rem,9vw,3.6rem);font-weight:700;letter-spacing:-.02em;line-height:1}
-h1 i{display:inline-block;width:.62em;height:.62em;border-radius:50%;background:var(--pc);vertical-align:-.02em;margin:0 .04em;animation:bn 1.6s cubic-bezier(.5,0,.5,1) infinite}
-@keyframes bn{50%{transform:translateY(-.35em)}}
-.sub{color:var(--mute);margin:10px 0 24px;line-height:1.5}
-.card{background:#fff;border-radius:28px;padding:26px;box-shadow:0 0 0 1px var(--line),0 40px 70px -40px hsl(var(--h) 60% 30%/.45);text-align:left}
-.lbl{font-weight:600;margin:0 0 8px;display:block}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
-.seg{border:0;cursor:pointer;padding:10px 20px;border-radius:99px;background:#eff1f7;font:500 1rem Fredoka;color:var(--ink);transition:.2s}
-.seg:hover{background:var(--soft)}
-.seg[aria-pressed=true]{background:var(--bd);color:#fff;transform:scale(1.05)}
-.btn{display:block;width:100%;border:0;border-radius:18px;padding:15px;font:600 1.1rem Fredoka;cursor:pointer;color:#fff;background:var(--bd);margin-top:10px;transition:transform .2s,box-shadow .2s,background .4s;box-shadow:0 10px 22px -10px var(--bd);touch-action:manipulation}
-.btn:hover{transform:translateY(-2px)}
-.btn.alt{background:#fff;color:var(--ink);box-shadow:0 0 0 2px var(--line)}
-.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
-.join{display:flex;gap:8px;margin-top:10px}
-.join input{flex:1;min-width:0;border:2px solid var(--line);border-radius:18px;padding:13px 16px;font:600 1.1rem Fredoka;text-transform:uppercase;letter-spacing:.2em;text-align:center}
-.join .btn{width:auto;margin:0;padding:13px 24px}
-:focus-visible{outline:3px solid var(--bd);outline-offset:3px}
-.or{text-align:center;color:var(--mute);margin:16px 0 6px;font-size:.9rem}
-.themes{display:flex;gap:9px;justify-content:center;margin-top:22px}
-.themes button{width:26px;height:26px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--line);cursor:pointer;transition:transform .2s}
-.themes button:hover{transform:scale(1.2)}
-.themes button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
-.code{font:700 3rem Fredoka;letter-spacing:.2em;text-align:center;color:var(--bd);margin:6px 0}
-.dots{display:flex;gap:10px;justify-content:center;margin:14px 0}
-.dots i{width:34px;height:34px;border-radius:50%;background:#eff1f7;transition:.4s}
-.dots i.on{transform:scale(1.1)}
-.snds{position:fixed;top:12px;right:12px;z-index:40;display:flex;gap:8px}
-.snds button{width:42px;height:42px;border-radius:50%;border:0;background:#fff;box-shadow:0 0 0 1px var(--line),0 8px 18px -10px rgba(0,0,0,.4);font-size:1.15rem;cursor:pointer;line-height:1;transition:opacity .2s,transform .2s}
-.snds button:active{transform:scale(.92)}.snds button.off{opacity:.4}
-
-/* Game */
-.bar{display:flex;gap:8px;justify-content:center;margin-bottom:14px;flex-wrap:wrap}
-.pl{display:flex;align-items:center;gap:8px;padding:7px 14px 7px 8px;border-radius:99px;background:#fff;box-shadow:0 0 0 1px var(--line);font-weight:500;font-size:.95rem;opacity:.55;transition:.3s}
-.pl i{width:22px;height:22px;border-radius:50%;flex-shrink:0}
-.pl.on{opacity:1;box-shadow:0 0 0 3px var(--pc);transform:translateY(-3px)}
-.pl.gone{opacity:.25;text-decoration:line-through}
-.msg{font-size:1.3rem;font-weight:600;margin-bottom:14px;min-height:1.6em}
-.board{display:inline-flex;gap:6px;padding:12px;background:var(--bd);border-radius:24px;box-shadow:0 26px 50px -24px var(--bd2),inset 0 -6px 0 var(--bd2);transition:background .5s;max-width:100%}
-.col{display:flex;flex-direction:column;gap:6px;border:0;background:none;padding:0;cursor:pointer;position:relative;border-radius:14px;flex-shrink:0;touch-action:manipulation}
-.col:disabled{cursor:default}
-.col:disabled{opacity:1}
-.col.pending{cursor:wait!important;filter:saturate(.65)}
-.msg.pending{color:var(--mute)}
-.col:not(:disabled):hover{background:rgba(255,255,255,.18)}
-.col:not(:disabled):hover:before{content:"";position:absolute;top:-22px;left:50%;margin-left:-9px;border:9px solid transparent;border-top-color:var(--pc);border-bottom:0;animation:ar .7s ease-in-out infinite alternate}
-@keyframes ar{to{transform:translateY(5px)}}
-.cell{width:var(--cs);height:var(--cs);border-radius:50%;background:#f4f5fb;box-shadow:inset 0 5px 8px rgba(40,30,90,.35);position:relative;flex-shrink:0}
-.d{position:absolute;inset:3px;border-radius:50%;background:var(--c);box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),inset 0 4px 0 rgba(255,255,255,.3);z-index:2}
-.d.drop{animation:fall .55s cubic-bezier(.5,0,.8,.6)}
-@keyframes fall{from{transform:translateY(calc((var(--r) + 1) * -108%));opacity:.4}70%{opacity:1}}
-.d.w{animation:pulse .8s ease-in-out infinite alternate;z-index:3}
-@keyframes pulse{to{transform:scale(1.14);box-shadow:0 0 0 5px #fff,0 0 22px 6px var(--c)}}
-.tools{display:flex;gap:10px;justify-content:center;margin-top:22px}
-.tools .btn{width:auto;padding:12px 26px;margin:0}
-.note{margin-top:14px;color:var(--mute);font-size:.9rem;line-height:1.5}
-.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--ink);color:#fff;padding:12px 22px;border-radius:99px;transition:transform .5s cubic-bezier(.2,1.2,.3,1);z-index:50;max-width:calc(100% - 24px);text-align:center}
-.toast.on{transform:translate(-50%,0)}
-.cf{position:fixed;top:-20px;width:10px;height:16px;border-radius:2px;animation:cf 2.6s ease-in forwards;z-index:60;pointer-events:none;will-change:transform}
-@keyframes cf{to{transform:translateY(110vh) rotate(720deg)}}
-/* Win celebration */
-#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
-#win{position:fixed;left:0;right:0;top:15%;display:grid;place-items:center;pointer-events:none;z-index:58;padding:0 16px}
-#win span{display:block;padding:16px 34px;border-radius:999px;background:#fff;color:var(--wc);font:700 clamp(1.5rem,6.5vw,2.6rem) Fredoka,system-ui,sans-serif;box-shadow:0 0 0 4px var(--wc),0 24px 50px -16px var(--wc);text-align:center}
-#win.in span{animation:wp .7s cubic-bezier(.2,1.5,.4,1) both}
-#win.out span{animation:wo .5s ease-in forwards}
-@keyframes wp{from{transform:scale(.3) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
-@keyframes wo{to{transform:translateY(-20px) scale(.9);opacity:0}}
-.board.flash{animation:fl 1.2s ease-out}
-@keyframes fl{0%{box-shadow:0 0 70px 18px var(--pc),0 26px 50px -24px var(--bd2),inset 0 -6px 0 var(--bd2)}100%{box-shadow:0 0 0 0 transparent,0 26px 50px -24px var(--bd2),inset 0 -6px 0 var(--bd2)}}
-[hidden]{display:none!important}
-/* Room connection loader */
-#joinLoader{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(20,16,40,.42);backdrop-filter:blur(4px)}
-#joinLoader[hidden]{display:none!important}
-.loader-card{width:min(100%,320px);padding:28px 24px;border-radius:22px;background:#fff;box-shadow:0 24px 70px rgba(20,16,40,.25);text-align:center}
-.loader-spinner{width:48px;height:48px;margin:0 auto 16px;border:5px solid var(--line);border-top-color:var(--bd);border-radius:50%;animation:joinSpin .8s linear infinite}
-.loader-title{font-size:1.2rem;font-weight:600;margin-bottom:7px}
-.loader-text{color:var(--mute);font-size:.95rem;line-height:1.45}
-@keyframes joinSpin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.loader-spinner{animation-duration:2s}}
-
-
-/* Tablet */
-@media(max-width:768px){body{padding:18px}main{max-width:580px}h1{font-size:clamp(2.4rem,8vw,3.2rem)}.card{padding:22px;border-radius:24px}.sub{font-size:15px}.board{gap:5px;padding:10px;border-radius:20px}.col{gap:5px}}
-
-/* Mobile */
-@media(max-width:600px){
-:root{--cs:clamp(22px,calc((100vw - 100px)/8),42px)}
-body{display:flex;align-items:center;justify-content:center;padding:16px 12px}
-main{width:100%;max-width:100%}
-h1{font-size:clamp(2.5rem,12vw,3.2rem)}
-.sub{font-size:14px;margin:10px 0 20px;padding:0 5px}
-.card{width:100%;padding:20px 16px;border-radius:22px}
-.lbl{font-size:16px}.row{gap:8px}.seg{padding:10px 15px;font-size:14px}
-.btn{padding:14px 12px;font-size:16px;border-radius:15px;min-height:48px}
-.join{width:100%;gap:8px}.join input{width:0;min-width:0;font-size:17px;padding:12px 8px;border-radius:14px}.join .btn{padding:12px 18px;min-width:75px}
-.themes{gap:14px;margin-top:24px}.themes button{width:28px;height:28px}
-.code{font-size:clamp(2.2rem,12vw,3rem);letter-spacing:.16em}
-.dots{gap:12px}.dots i{width:28px;height:28px}
-.note{font-size:13px}
-.bar{gap:10px;margin-bottom:18px}.pl{font-size:13px;padding:6px 11px 6px 7px;gap:6px}.pl i{width:18px;height:18px}
-.msg{font-size:19px;margin-bottom:18px;min-height:1.5em}
-.board{display:flex;width:fit-content;max-width:100%;margin:0 auto;justify-content:center;gap:4px;padding:8px;border-radius:16px}
-.col{gap:4px;border-radius:8px}.d{inset:2px}
-.tools{width:100%;gap:10px;margin-top:22px}.tools .btn{flex:1;min-width:0;padding:12px 10px;font-size:15px}
-.toast{width:max-content;font-size:14px;bottom:16px}
-.snds{top:8px;right:8px}.snds button{width:38px;height:38px}}
-
-/* Small phones */
-@media(max-width:380px){body{padding:12px 8px}:root{--cs:clamp(21px,calc((100vw - 100px)/8),35px)}.card{padding:18px 13px}.board{gap:3px;padding:6px}.col{gap:3px}.pl{font-size:12px;padding:5px 8px 5px 6px}.tools .btn{font-size:14px;padding:11px 7px}.seg{padding:9px 12px;font-size:13px}}
-
-/* Landscape phones */
-@media(max-height:500px) and (orientation:landscape){body{display:flex;align-items:flex-start;padding:12px}main{max-width:560px}h1{font-size:2rem}.sub{margin:5px 0 12px}:root{--cs:clamp(20px,min(5vw,8vh),34px)}.board{gap:4px;padding:8px}.tools{margin-top:12px}}
-
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6d4aff">
+  <title>Buildrivo Games – 5-in-1 Browser Game Hub</title>
+  <meta name="description" content="Play Drop Four, Word Hunt, Ultimate Tic Tac Toe, Reflex Rush, and Memory Match Duel on Buildrivo Games — zero sign-up, offline-ready multiplayer.">
+  <meta property="og:title" content="Buildrivo Games – 5-in-1 Browser Game Hub">
+  <meta property="og:description" content="5 games in one hub: local & online multiplayer, smart AI, and daily UTC challenges!">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
-<div class="snds"><button id="mus" aria-label="Music on" title="Music">🎵</button><button id="snd" aria-label="Sound effects on" title="Sound effects">🔊</button></div>
-<canvas id="fx" aria-hidden="true"></canvas>
-<div id="win" hidden><span id="wt"></span></div>
-<main>
-  <h1>Drop<i></i>Four</h1>
-  <p class="sub">Connect four in a row. Two to four players, on one screen or online.</p>
-
-  <section class="card" id="menu">
-    <span class="lbl">Players</span>
-    <div class="row" id="np"></div>
-    <button class="btn" id="local">Play on this device</button>
-    <p class="or">or play with friends elsewhere</p>
-    <button class="btn alt" id="create">Create online room</button>
-    <div class="join">
-      <input id="code" maxlength="4" placeholder="CODE" aria-label="Room code" autocomplete="off" autocapitalize="characters">
-      <button class="btn alt" id="join">Join</button>
+  <header class="topbar">
+    <button class="brand-pill" id="navHomeBtn" aria-label="Return to Buildrivo Games Home">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span>Buildrivo Games</span>
+    </button>
+    <div class="top-actions">
+      <button class="profile-chip" id="navProfileBtn" aria-label="Open player profile">
+        <span id="topAvatar">🔴</span>
+        <span id="topName">Player</span>
+        <span class="lvl-badge" id="topLevel">Lv 1</span>
+      </button>
+      <button class="icon-btn" id="musBtn" aria-label="Toggle music" title="Music">🎵</button>
+      <button class="icon-btn" id="sndBtn" aria-label="Toggle sound effects" title="Sound effects">🔊</button>
+      <button class="icon-btn" id="navSettingsBtn" aria-label="Open settings" title="Settings">⚙️</button>
     </div>
-    <div class="themes" id="themes" role="group" aria-label="Board colour"></div>
-  </section>
+  </header>
 
-  <section class="card" id="lobby" hidden>
-    <span class="lbl" id="lt" style="text-align:center">Share this code</span>
-    <div class="code" id="lc">····</div>
-    <div class="row" style="justify-content:center;margin-bottom:0"><button class="seg" id="copy">Copy invite link</button></div>
-    <div class="dots" id="dots"></div>
-    <p class="note" id="ln" style="text-align:center">Waiting for players…</p>
-    <button class="btn" id="start">Start game</button>
-    <button class="btn alt" id="leave1">Leave</button>
-  </section>
-
-  <section id="game" hidden>
-    <div class="bar" id="bar"></div>
-    <div class="msg" id="msg" role="status"></div>
-    <div class="board" id="board"></div>
-    <div class="tools">
-      <button class="btn" id="again">Play again</button>
-      <button class="btn alt" id="leave2">Leave</button>
-    </div>
-    <p class="note" id="gn"></p>
-  </section>
-</main>
-<div class="toast" id="toast" role="status"></div>
-<div id="joinLoader" hidden role="status" aria-live="polite" aria-label="Connecting to room">
-  <div class="loader-card">
-    <div class="loader-spinner" aria-hidden="true"></div>
-    <p class="loader-title">Joining room…</p>
-    <p class="loader-text" id="joinLoaderText">Please wait while we connect you to the room.</p>
+  <div class="offline-banner" id="offlineBanner" hidden role="status">
+    Offline mode: Local Play, AI Practice, and Daily Drop are available. Online rooms require internet.
   </div>
-</div>
 
-<script>
-const $=s=>document.querySelector(s);
-const COLORS=['#ff4d6d','#3a86ff','#12b886','#ffb703'],NAMES=['Red','Blue','Green','Gold'],PRE='dropfour-';
-let S=null,mode='local',me=0,np=2,peer=null,conns=[],host=null,isHost=false,prevMv=-1,lastMsg=0,pend=null;
-let hostHeartbeat=null,pendingTimer=null,roomGeneration=0;
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="win" hidden aria-live="polite"><span id="wt"></span></div>
 
-const show=id=>{['menu','lobby','game'].forEach(x=>$('#'+x).hidden=x!==id);if(id!=='menu')startMusic()};
-const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2800)};
-let joinTimer=null;
-function setJoinLoading(loading,message='Please wait while we connect you to the room.'){
-  $('#joinLoader').hidden=!loading;
-  $('#joinLoaderText').textContent=message;
-  $('#join').disabled=loading;
-  $('#code').disabled=loading;
-  if(joinTimer){clearTimeout(joinTimer);joinTimer=null}
-}
-function cancelJoinAttempt(){
-  setJoinLoading(false);
-  try{if(peer)peer.destroy()}catch(e){}
-  peer=null;host=null;
-}
-function clearPendingMove(){
-  pend=null;
-  if(pendingTimer){clearTimeout(pendingTimer);pendingTimer=null}
-}
+  <main>
+    <div class="hero" id="heroHeader">
+      <h1>Buildrivo <span class="arcade-badge">Games</span></h1>
+      <p class="sub">5-in-1 Multiplayer &amp; Daily Puzzle Hub — Drop Four, Word Hunt, Ultimate Tic Tac Toe, Reflex Rush &amp; Memory Match.</p>
+    </div>
 
+    <!-- HOME VIEW -->
+    <section id="view-menu" aria-label="Home menu">
+      <div class="home-grid">
+        <button class="mode-card featured" id="homePlayNow">
+          <div class="mc-top">
+            <span class="mc-icon">🎮</span>
+            <span class="mc-badge">Featured · 2–4 Players</span>
+          </div>
+          <span class="mc-title">Drop Four — Pass &amp; Play</span>
+          <span class="mc-desc">Jump into a classic 2–4 player match on one device in seconds.</span>
+        </button>
 
-/* =========================================
-   SOUND + MUSIC (WebAudio, no files)
-========================================= */
-let AC=null,master=null,sfxBus=null,musBus=null,NB=null,muted=false,musicOn=true,mTimer=null,mNext=0,mStep=0,duckT=0;
-try{muted=localStorage.getItem('df-mute')==='1';musicOn=localStorage.getItem('df-music')!=='0'}catch(e){}
-const MV=.22;
-function ac(){
-  if(!AC){
-    try{
-      AC=new(window.AudioContext||window.webkitAudioContext)();
-      const comp=AC.createDynamicsCompressor();
-      master=AC.createGain();master.gain.value=.7;
-      sfxBus=AC.createGain();musBus=AC.createGain();musBus.gain.value=.0001;
-      sfxBus.connect(master);musBus.connect(master);master.connect(comp);comp.connect(AC.destination);
-    }catch(e){AC=null;return null}
-  }
-  if(AC.state==='suspended')AC.resume();
-  return AC;
-}
-function note(f,t,dur,type,vol,bus,att=.012,f2){
-  const o=AC.createOscillator(),g=AC.createGain();
-  o.type=type;o.frequency.setValueAtTime(f,t);
-  if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
-  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  o.connect(g);g.connect(bus);o.start(t);o.stop(t+dur+.03);
-}
-function noise(t,dur,vol,hp,bus){
-  if(!NB){NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
-  const src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();
-  src.buffer=NB;f.type='highpass';f.frequency.value=hp;
-  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  src.connect(f);f.connect(g);g.connect(bus);src.start(t);src.stop(t+dur+.02);
-}
-const tone=(f,t0,dur,type='sine',vol=.2,f2)=>{const a=ac();if(!a||muted)return;note(f,a.currentTime+t0,dur,type,vol,sfxBus,.012,f2)};
-const nz=(t0,dur,vol,hp)=>{const a=ac();if(!a||muted)return;noise(a.currentTime+t0,dur,vol,hp,sfxBus)};
-const SCALE=[0,2,4,7,9,12,14,16],nf=(b,s)=>b*Math.pow(2,s/12),mf=m=>440*Math.pow(2,(m-69)/12),PM=[84,86,88,91,93,96];
-function duck(ms){
-  if(!AC||!musBus)return;
-  const t=AC.currentTime;musBus.gain.cancelScheduledValues(t);musBus.gain.setTargetAtTime(.04,t,.08);
-  clearTimeout(duckT);duckT=setTimeout(()=>{if(AC&&mTimer)musBus.gain.setTargetAtTime(MV,AC.currentTime,.6)},ms);
-}
-const sfx={
-  drop(c){const f=nf(262,SCALE[c%8]);tone(f,.46,.22,'triangle',.28,f*.7);tone(110,.46,.12,'sine',.4,48);nz(.46,.05,.18,1800)},
-  click(){tone(620,0,.05,'sine',.12,320)},
-  turn(){tone(784,0,.5,'sine',.13);tone(1570,0,.35,'sine',.05);tone(988,.12,.55,'sine',.13);tone(1980,.12,.4,'sine',.05)},
-  win(){
-    [523,659,784,1047].forEach((f,i)=>{tone(f,i*.12,.3,'triangle',.22);tone(f*2,i*.12,.2,'sine',.06)});
-    [1047,1319,1568].forEach(f=>{tone(f,.5,1.3,'triangle',.15);tone(f/2,.5,1.3,'sine',.1)});
-    for(let i=0;i<10;i++)tone(mf(PM[Math.floor(Math.random()*PM.length)]),.9+Math.random()*1.4,.3,'sine',.07);
-    for(let i=0;i<16;i++)nz(.7+Math.random()*1.7,.04,.07,2500);   // applause
-    duck(3400);
-  },
-  lose(){[392,349,330,262].forEach((f,i)=>tone(f,i*.24,.4,'triangle',.18,f*.97))},
-  draw(){tone(523,0,.25,'sine',.16);tone(392,.22,.4,'sine',.16)},
-  join(){tone(700,0,.1,'sine',.13);tone(1050,.09,.18,'sine',.13)},
-  leave(){tone(500,0,.14,'sine',.13,300)},
-  err(){tone(160,0,.22,'sawtooth',.09)},
-  pop(){nz(0,.12,.12,900);tone(900,0,.1,'sine',.1,300)}
-};
-const later=(f,ms)=>setTimeout(f,ms);
+        <button class="mode-card daily-card" id="homeDailyBtn">
+          <div class="mc-top">
+            <span class="mc-icon">📅</span>
+            <span class="mc-badge" id="homeDailyBadge">Today</span>
+          </div>
+          <span class="mc-title">Daily Drop</span>
+          <span class="mc-desc" id="homeDailyDesc">Solve today's UTC puzzle &amp; grow your streak.</span>
+        </button>
 
-/* Background music: a relaxed looping groove (C – Am – F – G) built from a pad, bass, soft kick, hats and a pentatonic arpeggio */
-const STEP=60/100/4,CH=[[48,52,55],[45,48,52],[41,45,48],[43,47,50]],AR=[0,1,2,1,2,1,0,1],ML=[72,74,76,79,81,84];
-function sched(step,t){
-  const s=step%16,ch=CH[Math.floor(step/16)%4],b=musBus;
-  if(s===0)ch.forEach(m=>note(mf(m),t,STEP*15.6,'triangle',.05,b,.5));
-  if(s===0||s===8){note(mf(ch[0]-12),t,STEP*6,'sine',.34,b,.01);note(120,t,.16,'sine',.42,b,.002,45)}
-  if(s%2===0)note(mf(ch[AR[(s/2)%8]]+12),t,STEP*3.5,'triangle',.11,b,.008);
-  if(s===4||s===12)noise(t,.14,.07,1400,b);
-  if(s%4===2)noise(t,.04,.05,7000,b);
-  if((s===6||s===14)&&Math.random()<.55)note(mf(ML[Math.floor(Math.random()*ML.length)]),t,STEP*4,'sine',.07,b,.01);
-}
-function musicTick(){while(mNext<AC.currentTime+.25){sched(mStep,mNext);mNext+=STEP;mStep++}}
-function startMusic(){
-  if(!musicOn||mTimer||!ac())return;
-  mNext=AC.currentTime+.1;mStep=0;mTimer=setInterval(musicTick,60);
-  musBus.gain.cancelScheduledValues(AC.currentTime);musBus.gain.setTargetAtTime(MV,AC.currentTime,.4);
-}
-function stopMusic(){
-  if(mTimer){clearInterval(mTimer);mTimer=null}
-  if(AC&&musBus){musBus.gain.cancelScheduledValues(AC.currentTime);musBus.gain.setTargetAtTime(.0001,AC.currentTime,.15)}
-}
-function paintSnd(){
-  $('#snd').textContent=muted?'🔇':'🔊';$('#snd').classList.toggle('off',muted);$('#snd').setAttribute('aria-label',muted?'Sound effects off':'Sound effects on');
-  $('#mus').classList.toggle('off',!musicOn);$('#mus').setAttribute('aria-label',musicOn?'Music on':'Music off');
-}
-$('#snd').onclick=()=>{muted=!muted;try{localStorage.setItem('df-mute',muted?'1':'0')}catch(e){}paintSnd();if(!muted){ac();sfx.click()}};
-$('#mus').onclick=()=>{musicOn=!musicOn;try{localStorage.setItem('df-music',musicOn?'1':'0')}catch(e){}paintSnd();if(musicOn)startMusic();else stopMusic()};
-paintSnd();
-addEventListener('pointerdown',e=>{ac();if(e.target.closest&&e.target.closest('.btn,.seg,.themes button'))sfx.click()},{passive:true});
-document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else AC.resume()});
+        <button class="mode-card" id="homeAIBtn">
+          <div class="mc-top">
+            <span class="mc-icon">🤖</span>
+            <span class="mc-badge" style="background:var(--soft);color:var(--bd2)">Solo</span>
+          </div>
+          <span class="mc-title">Drop Four vs AI</span>
+          <span class="mc-desc">Easy, Medium, or Hard tactical opponents.</span>
+        </button>
 
-/* =========================================
-   WIN CELEBRATION (canvas confetti cannons, firework bursts, banner)
-========================================= */
-const fxc=$('#fx'),fctx=fxc.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let P=[],raf=0,lastT=0,winT=0;
-const PAL=['#ff4d6d','#3a86ff','#12b886','#ffb703','#ffffff','#a78bfa'];
-function fitFx(){fxc.width=innerWidth;fxc.height=innerHeight}fitFx();addEventListener('resize',fitFx);
-function cannon(left,n,col){
-  const W=fxc.width,H=fxc.height,sp=Math.min(H,900)/40;
-  for(let i=0;i<n;i++){
-    const a=(35+Math.random()*45)*Math.PI/180,v=sp*(.55+Math.random()*.8);
-    P.push({x:left?0:W,y:H*.92,vx:(left?1:-1)*Math.cos(a)*v,vy:-Math.sin(a)*v,g:.32,rot:Math.random()*6,vr:(Math.random()-.5)*.4,w:6+Math.random()*7,h:9+Math.random()*9,c:Math.random()<.45?col:PAL[i%6],t:0,max:120+Math.random()*70,k:0});
-  }
-}
-function burst(x,y,col,n){
-  for(let i=0;i<n;i++){const a=Math.random()*6.283,v=2+Math.random()*7;P.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:.12,drag:.965,w:2+Math.random()*3,c:i%3?col:PAL[i%6],t:0,max:45+Math.random()*30,k:1})}
-}
-function stepFx(ts){
-  const dt=Math.min(2,(ts-lastT)/16.67||1);lastT=ts;
-  fctx.clearRect(0,0,fxc.width,fxc.height);
-  P=P.filter(p=>p.t<p.max&&p.y<fxc.height+40);
-  for(const p of P){
-    p.t+=dt;p.vy+=p.g*dt;
-    if(p.drag){p.vx*=p.drag;p.vy*=p.drag}else p.vx*=Math.pow(.975,dt);
-    p.x+=p.vx*dt;p.y+=p.vy*dt;
-    fctx.globalAlpha=Math.max(0,Math.min(1,(p.max-p.t)/25));fctx.fillStyle=p.c;
-    if(p.k){fctx.beginPath();fctx.arc(p.x,p.y,p.w,0,6.283);fctx.fill()}
-    else{p.rot+=p.vr*dt;fctx.save();fctx.translate(p.x,p.y);fctx.rotate(p.rot);fctx.scale(1,Math.cos(p.t*.15+p.rot));fctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);fctx.restore()}
-  }
-  fctx.globalAlpha=1;
-  if(P.length)raf=requestAnimationFrame(stepFx);else{raf=0;fctx.clearRect(0,0,fxc.width,fxc.height)}
-}
-const runFx=()=>{if(!raf){lastT=performance.now();raf=requestAnimationFrame(stepFx)}};
-function celebrate(w){
-  const col=COLORS[w],b=$('#board');
-  b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');
-  if(navigator.vibrate)navigator.vibrate([60,40,60,40,160]);
-  if(still)return;
-  cannon(1,55,col);cannon(0,55,col);runFx();
-  later(()=>{cannon(1,40,col);cannon(0,40,col);runFx()},450);
-  [[.25,.28,300],[.75,.24,700],[.5,.18,1100]].forEach(([x,y,d])=>later(()=>{burst(fxc.width*x,fxc.height*y,col,34);sfx.pop();runFx()},d));
-}
-function showWin(w){
-  const el=$('#win');clearTimeout(winT);
-  if(w<0){$('#wt').textContent="🤝 It's a draw!";el.style.setProperty('--wc','#7c5cff')}
-  else{$('#wt').textContent='🏆 '+(mode!=='local'&&w===me?'You win!':NAMES[w]+' wins!');el.style.setProperty('--wc',COLORS[w])}
-  el.hidden=false;el.classList.remove('out');el.classList.remove('in');void el.offsetWidth;el.classList.add('in');
-  winT=setTimeout(()=>{el.classList.add('out');winT=setTimeout(()=>{el.hidden=true},500)},3200);
-}
-function hideWin(){clearTimeout(winT);const el=$('#win');el.hidden=true;el.classList.remove('in','out');P=[]}
+        <button class="mode-card" id="homeFriendsBtn" style="grid-column: span 2;">
+          <div class="mc-top">
+            <span class="mc-icon">🌐</span>
+            <span class="mc-badge" id="homeOnlineBadge" style="background:var(--soft);color:var(--bd2)">Online</span>
+          </div>
+          <span class="mc-title">Drop Four Online Rooms</span>
+          <span class="mc-desc">Create a private room or join with a 4-letter code or invite link.</span>
+        </button>
+      </div>
 
-/* =========================================
-   GAME LOGIC
-========================================= */
-function newGame(n){
-  const cols=n>2?8:7,rows=n>2?7:6;
-  return{n,cols,rows,g:Array(cols*rows).fill(-1),turn:0,win:null,last:-1,over:false,draw:false,alone:false,started:true,mv:0,gone:[]};
-}
-function adv(s){for(let k=0;k<s.n;k++){s.turn=(s.turn+1)%s.n;if(!s.gone.includes(s.turn))return}}
-function check(s,r,c){
-  const p=s.g[r*s.cols+c];
-  for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]]){
-    const cells=[[r,c]];
-    for(const d of[-1,1]){
-      let rr=r+dr*d,cc=c+dc*d;
-      while(rr>=0&&rr<s.rows&&cc>=0&&cc<s.cols&&s.g[rr*s.cols+cc]===p){cells.push([rr,cc]);rr+=dr*d;cc+=dc*d}
-    }
-    if(cells.length>=4)return cells.map(([a,b])=>a*s.cols+b);
-  }
-  return null;
-}
-function play(s,c){
-  if(!s||s.over||!Number.isInteger(c)||c<0||c>=s.cols)return false;
-  for(let r=s.rows-1;r>=0;r--){
-    const i=r*s.cols+c;
-    if(s.g[i]<0){
-      s.g[i]=s.turn;s.last=i;s.mv++;
-      const w=check(s,r,c);
-      if(w){s.win=w;s.over=true}
-      else if(s.g.every(x=>x>=0)){s.over=s.draw=true}
-      else adv(s);
-      return true;
-    }
-  }
-  return false;
-}
+      <!-- DAILY CHALLENGES STRIP -->
+      <div class="arcade-section" id="dailyChallengesSection">
+        <div class="section-head">
+          <h2 class="section-title">Daily Challenges (UTC)</h2>
+        </div>
+        <div class="daily-strip" id="dailyChallengesStrip"></div>
+      </div>
 
-function validGameState(s){
-  if(!s||typeof s!=='object')return false;
-  if(!Number.isInteger(s.n)||s.n<2||s.n>4)return false;
-  if(!Number.isInteger(s.cols)||!Number.isInteger(s.rows))return false;
-  if(s.cols!==(s.n>2?8:7)||s.rows!==(s.n>2?7:6))return false;
-  if(!Array.isArray(s.g)||s.g.length!==s.cols*s.rows)return false;
-  if(!s.g.every(v=>Number.isInteger(v)&&v>=-1&&v<s.n))return false;
-  if(!Number.isInteger(s.turn)||s.turn<0||s.turn>=s.n)return false;
-  if(!Number.isInteger(s.mv)||s.mv<0)return false;
-  if(!Array.isArray(s.gone)||!s.gone.every(v=>Number.isInteger(v)&&v>=0&&v<s.n))return false;
-  if(s.win!==null&&(!Array.isArray(s.win)||!s.win.every(v=>Number.isInteger(v)&&v>=0&&v<s.g.length)))return false;
-  return typeof s.over==='boolean'&&typeof s.draw==='boolean';
-}
+      <!-- RECENTLY PLAYED STRIP -->
+      <div class="arcade-section" id="recentlyPlayedSection" hidden>
+        <div class="section-head">
+          <h2 class="section-title">Recently Played</h2>
+        </div>
+        <div class="recent-strip" id="recentlyPlayedStrip"></div>
+      </div>
 
-/* =========================================
-   RENDERING (board is built once, then only changed cells are touched)
-========================================= */
-let cellEls=[],boardKey='',barSig='';
-function build(s){
-  const b=$('#board');b.innerHTML='';cellEls=[];
-  for(let c=0;c<s.cols;c++){
-    const col=document.createElement('button');
-    col.className='col';col.setAttribute('aria-label','Drop in column '+(c+1));col.onclick=()=>move(c);
-    for(let r=0;r<s.rows;r++){const cell=document.createElement('div');cell.className='cell';cell.dataset.p='-1';cellEls[r*s.cols+c]=cell;col.append(cell)}
-    b.append(col);
-  }
-  boardKey=s.cols+'x'+s.rows;
-}
-function render(){
-  show('game');
-  const s=S;
-  if(boardKey!==s.cols+'x'+s.rows)build(s);
+      <!-- UNIFIED ARCADE GAMES -->
+      <div class="arcade-section" id="arcadeHubSection">
+        <div class="section-head">
+          <h2 class="section-title">All Games</h2>
+        </div>
+        <div class="arcade-controls">
+          <input id="arcadeSearchInput" class="arcade-search" type="search" placeholder="Search games…" aria-label="Search arcade games">
+          <div class="arcade-filters" id="arcadeFilterRow" role="group" aria-label="Filter games by category"></div>
+        </div>
+        <div class="arcade-grid" id="arcadeGrid"></div>
+      </div>
 
-  let moved=s.mv>prevMv;
-  if(s.mv<prevMv){prevMv=s.mv;moved=s.mv===0}   // older state = silent resync, mv 0 = new game
-  const fresh=moved&&s.last>=0;
+      <div class="quick-nav">
+        <button class="seg" id="homeLeaderboardBtn">🏆 Leaderboard</button>
+        <button class="seg" id="homeProfileBtn">👤 Profile &amp; Stats</button>
+        <button class="seg" id="homeInstallBtn" hidden>📲 Install App</button>
+      </div>
 
-  document.documentElement.style.setProperty('--pc',COLORS[s.turn]);
+      <div class="themes" id="themes" role="group" aria-label="Board color theme"></div>
+    </section>
 
-  const sig=s.n+'|'+s.turn+'|'+s.over+'|'+s.gone.join()+'|'+me;
-  if(sig!==barSig){
-    barSig=sig;
-    $('#bar').innerHTML=Array.from({length:s.n},(_,i)=>`<div class="pl ${i===s.turn&&!s.over?'on':''} ${s.gone.includes(i)?'gone':''}" style="--pc:${COLORS[i]}"><i style="background:${COLORS[i]}"></i>${NAMES[i]}${mode==='online'&&i===me?' (you)':''}</div>`).join('');
-  }
+    <!-- ARCADE GAME STAGE -->
+    <section id="view-arcadeStage" hidden aria-label="Arcade game stage">
+      <div id="arcadeContainer"></div>
+    </section>
 
-  const mine=mode==='local'||(s.turn===me&&!s.gone.includes(me));
-  const waitingForAck=mode==='online'&&!isHost&&!!pend;
-  $('#msg').classList.toggle('pending',waitingForAck);
-  $('#msg').textContent=s.over
-    ?(s.alone?'Everyone else left the game':s.draw?"It's a draw!":`${NAMES[s.turn]} wins!`)
-    :mode==='local'?`${NAMES[s.turn]}'s turn`
-    :waitingForAck?'Confirming your move…'
-    :mine?'Your turn':`${NAMES[s.turn]} is thinking…`;
+    <!-- LOCAL SETUP VIEW -->
+    <section class="card" id="view-localSetup" hidden aria-label="Local match setup">
+      <div class="card-header">
+        <h2 class="card-title">Pass &amp; Play</h2>
+        <button class="btn alt sm" data-back="menu">Back</button>
+      </div>
+      <span class="lbl">Number of Players</span>
+      <div class="row" id="localNpRow"></div>
+      <p class="note" style="margin-top:0;margin-bottom:16px">2 players use a classic 7×6 board. 3–4 players expand to an 8×7 arena.</p>
+      <button class="btn" id="startLocalBtn">Start Local Match</button>
+    </section>
 
-  const cols=$('#board').children;
-  for(let c=0;c<cols.length;c++){cols[c].disabled=s.over||!mine||waitingForAck;cols[c].classList.toggle('pending',waitingForAck)}
+    <!-- AI SETUP VIEW -->
+    <section class="card" id="view-aiSetup" hidden aria-label="AI match setup">
+      <div class="card-header">
+        <h2 class="card-title">Practice vs AI</h2>
+        <button class="btn alt sm" data-back="menu">Back</button>
+      </div>
+      <span class="lbl">AI Difficulty</span>
+      <div class="row" id="aiDiffRow"></div>
+      <span class="lbl">Total Players</span>
+      <div class="row" id="aiNpRow"></div>
+      <button class="btn" id="startAIBtn">Start AI Match</button>
+    </section>
 
-  for(let i=0;i<s.g.length;i++){
-    const cell=cellEls[i],p=s.g[i];
-    if(+cell.dataset.p!==p){
-      cell.dataset.p=p;cell.textContent='';
-      if(p>=0){
-        const d=document.createElement('div');
-        d.className='d'+(fresh&&i===s.last?' drop':'');
-        d.style.setProperty('--c',COLORS[p]);d.style.setProperty('--r',Math.floor(i/s.cols));
-        cell.append(d);
-      }
-    }
-    if(p>=0)cell.firstChild.classList.toggle('w',!!(s.win&&s.win.includes(i)));
-  }
+    <!-- FRIENDS ONLINE SETUP VIEW -->
+    <section class="card" id="view-friendsSetup" hidden aria-label="Online friends setup">
+      <div class="card-header">
+        <h2 class="card-title">Play With Friends</h2>
+        <button class="btn alt sm" data-back="menu">Back</button>
+      </div>
+      <p class="note" style="margin-top:0;margin-bottom:14px">Create a private peer-to-peer room and share the invite link, or enter a 4-letter code.</p>
+      <button class="btn" id="createRoomBtn">Create Online Room</button>
+      <p class="note" style="text-align:center;margin:14px 0 6px">or join an existing room</p>
+      <div class="join">
+        <input id="roomCodeInput" maxlength="4" placeholder="CODE" aria-label="4-letter room code" autocomplete="off" autocapitalize="characters">
+        <button class="btn alt" id="joinRoomBtn">Join</button>
+      </div>
+    </section>
 
-  if(moved){
-    if(s.mv===0)hideWin();
-    if(fresh)sfx.drop(s.last%s.cols);
-    if(s.over){
-      if(!s.alone){
-        const w=s.turn;
-        later(()=>{
-          if(s.draw){sfx.draw();showWin(-1)}
-          else{(mode==='local'||w===me)?sfx.win():sfx.lose();celebrate(w);showWin(w)}
-        },fresh?650:0);
-      }
-    }else if(mode==='online'&&mine)later(sfx.turn,fresh?720:250);
-  }
-  prevMv=s.mv;
+    <!-- LOBBY VIEW -->
+    <section class="card" id="view-lobby" hidden aria-label="Game lobby">
+      <div class="card-header">
+        <h2 class="card-title" id="lobbyTitle">Room Lobby</h2>
+        <button class="btn alt sm" id="lobbyLeaveBtn">Leave</button>
+      </div>
+      <div class="code" id="lobbyCode">····</div>
+      <div class="row" style="justify-content:center;margin-bottom:8px">
+        <button class="seg" id="copyInviteBtn">Copy Invite Link</button>
+        <button class="seg" id="shareInviteBtn">Share</button>
+      </div>
+      <div class="lobby-slots" id="lobbySlots"></div>
+      <p class="note" id="lobbyStatus" style="text-align:center">Waiting for players…</p>
+      <button class="btn" id="lobbyStartBtn">Start Game</button>
+      <button class="btn alt" id="lobbyReadyBtn" hidden>Ready Up</button>
+    </section>
 
-  const canReset=mode==='local'||isHost;
-  $('#again').hidden=!canReset;
-  $('#again').disabled=!s.over;
-  $('#gn').textContent=mode==='online'&&!isHost?'The host can start a new round.':'Tip: keys 1–'+s.cols+' also drop a disc.';
-}
+    <!-- GAMEPLAY VIEW -->
+    <section id="view-game" hidden aria-label="Game board">
+      <div class="game-head">
+        <span class="timer-pill" id="connPill" hidden>Connected</span>
+        <span class="timer-pill" id="turnTimerPill" hidden>30s</span>
+      </div>
+      <div class="bar" id="playerBar"></div>
+      <div class="msg-row">
+        <div class="msg" id="gameMsg" role="status" aria-live="polite"></div>
+      </div>
+      <div class="board" id="board" role="grid" aria-label="Drop Four board"></div>
+      <div class="tools">
+        <button class="btn" id="playAgainBtn">Play Again</button>
+        <button class="btn alt" id="leaveGameBtn">Leave</button>
+      </div>
+      <p class="note" id="gameNote"></p>
+    </section>
 
-/* =========================================
-   MOVES
-========================================= */
-function move(c){
-  if(!S||S.over||!Number.isInteger(c)||c<0||c>=S.cols)return;
-  if(mode==='local'){if(play(S,c))render();return}
-  if(S.turn!==me||S.gone.includes(me))return;
-  if(isHost){if(play(S,c)){broadcast();render()}}
-  else if(host&&host.open&&!pend){
-    // Guests request a move; only the host changes the authoritative board.
-    const requestId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
-    pend={id:requestId,baseMv:S.mv,t:Date.now()};
-    render();
-    try{
-      host.send({t:'move',c,requestId});
-      pendingTimer=setTimeout(()=>{
-        if(pend&&pend.id===requestId){clearPendingMove();toast('Move confirmation timed out. Please try again.');render()}
-      },8000);
-    }catch(err){clearPendingMove();toast('Could not send your move. Check your connection.');render()}
-  }
-}
-const sendState=(c,rej,requestId)=>c.open&&c.send({t:'state',s:S,you:c.pi,rej:!!rej,requestId:requestId||null});
-const broadcast=()=>conns.forEach(c=>sendState(c));
+    <!-- DAILY DROP VIEW -->
+    <section class="card" id="view-daily" hidden aria-label="Daily Drop challenge">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title" id="dailyTitle">Daily Drop</h2>
+          <p class="note" id="dailySub" style="margin-top:2px"></p>
+        </div>
+        <button class="btn alt sm" data-back="menu">Home</button>
+      </div>
+      <div class="daily-meta">
+        <span class="timer-pill" id="dailyDiffBadge">Medium</span>
+        <span class="timer-pill" id="dailyMovesBadge">Moves left: 2</span>
+        <span class="timer-pill" id="dailyStreakBadge">🔥 Streak: 0</span>
+      </div>
+      <p class="msg" id="dailyMsg" style="font-size:1.05rem;margin-bottom:12px;text-align:center" role="status"></p>
+      <div style="display:flex;justify-content:center">
+        <div class="board" id="dailyBoard" role="grid" aria-label="Daily Drop puzzle board"></div>
+      </div>
+      <div class="tools">
+        <button class="btn alt sm" id="dailyHintBtn">💡 Hint</button>
+        <button class="btn alt sm" id="dailyResetBtn">↺ Reset</button>
+        <button class="btn sm" id="dailyShareBtn" hidden>📤 Share Result</button>
+      </div>
+      <div style="margin-top:20px">
+        <span class="lbl">Recent UTC Completions</span>
+        <div class="calendar-grid" id="dailyCalendar"></div>
+      </div>
+    </section>
 
-addEventListener('keydown',e=>{
-  if(!$('#game').hidden&&/^[1-8]$/.test(e.key)&&!e.target.matches('input'))move(+e.key-1);
-});
+    <!-- LEADERBOARD VIEW -->
+    <section class="card" id="view-leaderboard" hidden aria-label="Leaderboard">
+      <div class="card-header">
+        <h2 class="card-title">Leaderboard</h2>
+        <button class="btn alt sm" data-back="menu">Home</button>
+      </div>
+      <p class="note" style="margin-top:0;margin-bottom:12px">Local &amp; Friends rankings stored on this device.</p>
+      <div id="leaderboardList"></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+      <span class="lbl">Add a Friend (Code or Name)</span>
+      <div class="join">
+        <input id="friendInput" class="text-input" maxlength="24" placeholder="Friend name or ID" aria-label="Friend name or ID" style="letter-spacing:normal;text-transform:none;text-align:left">
+        <button class="btn alt" id="addFriendBtn">Add</button>
+      </div>
+    </section>
 
-/* =========================================
-   MENU
-========================================= */
-[2,3,4].forEach(n=>{
-  const b=document.createElement('button');b.className='seg';b.textContent=n+' players';
-  b.onclick=()=>{np=n;upd()};b.dataset.n=n;$('#np').append(b);
-});
-const upd=()=>document.querySelectorAll('#np .seg').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===np));
-upd();
+    <!-- PROFILE VIEW -->
+    <section class="card" id="view-profile" hidden aria-label="Player profile">
+      <div class="card-header">
+        <h2 class="card-title">Player Profile</h2>
+        <button class="btn alt sm" data-back="menu">Home</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+        <div>
+          <strong id="profLevelTitle">Newcomer</strong>
+          <span class="note" id="profIdText" style="margin-left:8px"></span>
+        </div>
+        <span class="timer-pill" id="profXpText">0 / 100 XP</span>
+      </div>
+      <div class="xp-bar"><div class="xp-fill" id="profXpFill" style="width:0%"></div></div>
 
-[265,190,330,145,25].forEach(h=>{
-  const b=document.createElement('button');
-  b.style.background=`hsl(${h} 70% 58%)`;b.setAttribute('aria-label','Board colour '+h);
-  b.onclick=()=>{document.documentElement.style.setProperty('--h',h);document.querySelectorAll('#themes button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
-  b.setAttribute('aria-pressed',h===265);$('#themes').append(b);
-});
+      <span class="lbl" style="margin-top:14px">Display Name</span>
+      <div class="join" style="margin-top:0;margin-bottom:12px">
+        <input id="profNameInput" class="text-input" maxlength="20" placeholder="Your name" style="letter-spacing:normal;text-transform:none;text-align:left">
+        <button class="btn alt" id="saveProfileBtn">Save</button>
+      </div>
 
-$('#local').onclick=()=>{mode='local';prevMv=-1;S=newGame(np);render()};
+      <span class="lbl">Avatar</span>
+      <div class="avatar-grid" id="avatarGrid"></div>
 
-/* Start a round (also used by "Play again"): drops dead connections and renumbers players */
-function startGame(){
-  clearPendingMove();
-  conns=conns.filter(c=>{if(c.open)return true;try{c.close()}catch(e){}return false});
-  conns.forEach((c,i)=>c.pi=i+1);
-  if(!conns.length){toast('No other players are connected');sfx.err();return}
-  prevMv=-1;S=newGame(1+conns.length);
-  broadcast();render();
-}
-$('#again').onclick=()=>{if(mode==='local'){prevMv=-1;S=newGame(S.n);render()}else startGame()};
+      <span class="lbl">Drop Four Statistics</span>
+      <div class="stat-grid" id="statsGrid"></div>
 
-const leave=()=>{if(hostHeartbeat){clearInterval(hostHeartbeat);hostHeartbeat=null}clearPendingMove();history.replaceState(null,'',location.pathname);location.reload()};
-$('#leave1').onclick=$('#leave2').onclick=leave;
-addEventListener('pagehide',()=>{
-  if(hostHeartbeat){clearInterval(hostHeartbeat);hostHeartbeat=null}
-  clearPendingMove();
-  try{peer&&peer.destroy()}catch(e){}
-});
+      <span class="lbl">Arcade Games</span>
+      <div class="stat-grid" id="arcadeStatsGrid" style="grid-template-columns:1fr 1fr"></div>
 
-/* =========================================
-   ONLINE (PeerJS)
-========================================= */
-const rcode=()=>Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join('');
-function dots(n){$('#dots').innerHTML=Array.from({length:4},(_,i)=>`<i class="${i<n?'on':''}" style="${i<n?'background:'+COLORS[i]:''}"></i>`).join('')}
+      <span class="lbl">Achievements</span>
+      <div class="ach-list" id="achList"></div>
 
-function hostRoom(){
-  if(hostHeartbeat){clearInterval(hostHeartbeat);hostHeartbeat=null}
-  clearPendingMove();
-  if(typeof Peer==='undefined'){toast('Online play needs an internet connection');return}
+      <span class="lbl" style="margin-top:16px">Recent Matches</span>
+      <div id="matchHistoryList"></div>
+    </section>
 
-  // Always start with a clean room state. A previous local game leaves S populated,
-  // and the host's connection handler treats any populated S as an already-started game.
-  S=null;
-  host=null;
-  pend=null;
-  prevMv=-1;
-  lastMsg=0;
-  mode='online';
-  isHost=true;
-  me=0;
-  conns=[];
+    <!-- SETTINGS VIEW -->
+    <section class="card" id="view-settings" hidden aria-label="Settings">
+      <div class="card-header">
+        <h2 class="card-title">Settings</h2>
+        <button class="btn alt sm" data-back="menu">Home</button>
+      </div>
+      <div class="toggle-row">
+        <label for="sfxVolRange">Sound Effects Volume</label>
+        <input id="sfxVolRange" type="range" min="0" max="1" step="0.05">
+      </div>
+      <div class="toggle-row">
+        <label for="musVolRange">Music Volume</label>
+        <input id="musVolRange" type="range" min="0" max="1" step="0.05">
+      </div>
+      <div class="toggle-row">
+        <label for="hapticsToggle">Vibration / Haptics</label>
+        <input id="hapticsToggle" type="checkbox">
+      </div>
+      <div class="toggle-row">
+        <label for="timerSelect">Turn Timer</label>
+        <select id="timerSelect" class="seg">
+          <option value="0">Off</option>
+          <option value="15">15s</option>
+          <option value="30" selected>30s (Default)</option>
+          <option value="60">60s</option>
+        </select>
+      </div>
+      <div class="toggle-row">
+        <label for="reducedMotionToggle">Reduced Motion</label>
+        <input id="reducedMotionToggle" type="checkbox">
+      </div>
+      <div class="toggle-row">
+        <label for="analyticsToggle">Local Usage Insights (Opt-in)</label>
+        <input id="analyticsToggle" type="checkbox">
+      </div>
+      <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+        <button class="btn alt sm" id="exportDataBtn">Export My Data</button>
+        <button class="btn danger sm" id="deleteDataBtn">Delete All Data</button>
+      </div>
+      <p class="note" style="margin-top:16px">
+        <a href="./privacy.html">Privacy Policy</a> · <a href="./terms.html">Terms of Service</a>
+      </p>
+    </section>
+  </main>
 
-  const code=rcode();
-  peer=new Peer(PRE+code);
+  <!-- RESULTS MODAL -->
+  <div class="modal-backdrop" id="resultsModal" hidden role="dialog" aria-modal="true" aria-labelledby="resTitle">
+    <div class="modal-card">
+      <h2 class="card-title" id="resTitle" style="text-align:center;margin-bottom:6px">Match Complete!</h2>
+      <p class="note" id="resSubtitle" style="text-align:center;margin-top:0;margin-bottom:14px"></p>
+      <div class="stat-grid" id="resStatsGrid" style="grid-template-columns:repeat(3,1fr)"></div>
+      <div id="resRewardsBox" style="margin:12px 0"></div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
+        <button class="btn" id="resPlayAgainBtn">Play Again</button>
+        <button class="btn alt" id="resShareBtn">Share Results</button>
+        <button class="btn alt" id="resHomeBtn">Return Home</button>
+      </div>
+    </div>
+  </div>
 
-  peer.on('error',e=>{
-    if(e.type==='unavailable-id'){
-      try{peer.destroy()}catch(x){}
-      peer=null;
-      hostRoom();
-    }else{
-      console.error('Host PeerJS error:',e);
-      toast('Could not reach the matchmaking service');
-      sfx.err();
-      try{peer.destroy()}catch(x){}
-      peer=null;
-      if(hostHeartbeat){clearInterval(hostHeartbeat);hostHeartbeat=null}
-      show('menu');
-    }
-  });
+  <!-- LEAVE CONFIRMATION MODAL -->
+  <div class="modal-backdrop" id="leaveModal" hidden role="dialog" aria-modal="true" aria-labelledby="leaveTitle">
+    <div class="modal-card" style="max-width:340px;text-align:center">
+      <h2 class="card-title" id="leaveTitle" style="margin-bottom:8px">Leave Match?</h2>
+      <p class="note" style="margin-top:0;margin-bottom:16px">Your current match progress will end.</p>
+      <div style="display:flex;gap:10px">
+        <button class="btn alt" id="cancelLeaveBtn">Stay</button>
+        <button class="btn danger" id="confirmLeaveBtn">Leave</button>
+      </div>
+    </div>
+  </div>
 
-  peer.on('open',()=>{
-    show('lobby');
-    $('#lc').textContent=code;
-    $('#lt').textContent='Share this code';
-    $('#start').hidden=false;
-    lobby();
+  <!-- CONNECTION LOADER -->
+  <div class="modal-backdrop" id="joinLoader" hidden role="status" aria-live="polite" aria-label="Connecting to room">
+    <div class="loader-card">
+      <div class="loader-spinner" aria-hidden="true"></div>
+      <p class="loader-title" style="font-weight:700;font-size:1.15rem;margin-bottom:6px">Connecting…</p>
+      <p class="note" id="joinLoaderText" style="margin-top:0">Please wait while we connect you to the room.</p>
+      <button class="btn alt sm" id="cancelJoinBtn" style="margin-top:14px">Cancel</button>
+    </div>
+  </div>
 
-    $('#copy').onclick=()=>{
-      const u=location.origin+location.pathname+'#'+code;
-      (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject())
-        .then(()=>toast('Invite link copied'),()=>toast('Share code '+code));
-    };
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    // Heartbeat keeps connected players synchronized.
-    if(hostHeartbeat)clearInterval(hostHeartbeat);
-    const activePeer=peer;
-    hostHeartbeat=setInterval(()=>{
-      if(peer===activePeer&&activePeer&&S&&!S.over&&conns.some(c=>c.open))broadcast();
-    },3000);
-  });
-
-  peer.on('connection',c=>{
-    // Reject only when a game has started or all three guest slots are occupied.
-    if(S||conns.filter(x=>x.open).length>=3){
-      c.on('open',()=>{
-        c.send({t:'full'});
-        setTimeout(()=>c.close(),300);
-      });
-      return;
-    }
-
-    c.pi=conns.length+1;
-    conns.push(c);
-
-    c.on('open',()=>{
-      console.log('Player connected:',c.pi);
-      sfx.join();
-      lobby();
-    });
-
-    c.on('data',m=>{
-      if(!m||m.t!=='move'||!S)return;
-      const validRequest=Number.isInteger(m.c)&&m.c>=0&&m.c<S.cols;
-      if(validRequest&&!S.over&&S.turn===c.pi&&!S.gone.includes(c.pi)&&play(S,m.c)){
-        broadcast();
-        render();
-      }else{
-        sendState(c,true,m.requestId);
-      }
-    });
-
-    c.on('close',()=>{
-      sfx.leave();
-
-      if(!S){
-        conns=conns.filter(x=>x!==c);
-        conns.forEach((x,i)=>x.pi=i+1);
-        toast('A player left the room');
-        lobby();
-      }else{
-        toast((NAMES[c.pi]||'A player')+' left the game');
-
-        if(!S.gone.includes(c.pi))S.gone.push(c.pi);
-
-        if(!S.over){
-          if(S.gone.length>=S.n-1)S.over=S.alone=true;
-          else if(S.turn===c.pi)adv(S);
-        }
-
-        broadcast();
-        render();
-      }
-    });
-  });
-}
-
-function lobby(){
-  const open=conns.filter(c=>c.open),n=1+open.length;
-  dots(n);
-  $('#ln').textContent=n<2?'Waiting for players… (2 to 4 can play)':`${n} players ready. Start whenever you like.`;
-  $('#start').disabled=n<2;
-  open.forEach((c,i)=>c.send({t:'lobby',n,you:i+1}));
-}
-$('#start').onclick=startGame;
-$('#create').onclick=hostRoom;
-
-function joinRoom(code){
-  code=code.toUpperCase().trim();
-  if(code.length!==4)return toast('Enter the 4-letter code');
-  if(peer)return;
-  if(typeof Peer==='undefined'){toast('Online play needs an internet connection');return}
-
-  mode='online';isHost=false;S=null;clearPendingMove();lastMsg=0;
-  setJoinLoading(true,'Connecting to the matchmaking service…');
-  peer=new Peer();
-
-  // Stop waiting if the network or room does not respond.
-  joinTimer=setTimeout(()=>{
-    cancelJoinAttempt();
-    show('menu');
-    toast('Connection timed out. Please check the code and try again.');
-    sfx.err();
-  },20000);
-
-  peer.on('error',e=>{
-    const message=e.type==='peer-unavailable'
-      ?'Room not found. Check the code.'
-      :'Connection problem. Please try again.';
-    cancelJoinAttempt();
-    show('menu');toast(message);sfx.err();
-  });
-
-  peer.on('open',()=>{
-    if(!peer)return;
-    setJoinLoading(true,'Room found. Joining…');
-    host=peer.connect(PRE+code,{reliable:true,serialization:'json'});
-
-    host.on('open',()=>{
-      setJoinLoading(false);
-      lastMsg=Date.now();
-      show('lobby');$('#lc').textContent=code;$('#lt').textContent='You joined room';
-      $('#start').hidden=true;$('#copy').hidden=true;$('#ln').textContent='Waiting for the host to start…';dots(2);sfx.join();
-    });
-
-    host.on('error',e=>{
-      console.error('Room connection error:',e);
-      cancelJoinAttempt();show('menu');
-      toast('Could not join the room. Please try again.');sfx.err();
-    });
-
-    host.on('data',m=>{
-      lastMsg=Date.now();
-      if(m.you!==undefined)me=m.you;
-      if(m.t==='lobby'){dots(m.n)}
-      else if(m.t==='full'){
-        cancelJoinAttempt();show('menu');
-        toast('That room is full or already started');sfx.err();
-      }
-      else if(m.t==='state'){
-        if(!validGameState(m.s)){
-          console.warn('Ignored invalid game state from host');
-          return;
-        }
-        // Ignore heartbeat snapshots until the host confirms or rejects this request.
-        if(pend&&!m.rej&&m.s.mv<=pend.baseMv)return;
-        if(pend&&(m.rej||m.s.mv>pend.baseMv))clearPendingMove();
-        S=m.s;render();
-      }
-    });
-
-    host.on('close',()=>{
-      clearPendingMove();
-      if($('#joinLoader').hidden===false){
-        cancelJoinAttempt();show('menu');toast('Could not join the room. Please try again.');sfx.err();
-      }else{
-        toast('The host left the game');setTimeout(leave,1800);
-      }
-    });
-  });
-}
-// warn if the host goes quiet (the host sends a heartbeat every 3 seconds)
-setInterval(()=>{if(mode==='online'&&!isHost&&S&&!S.over&&Date.now()-lastMsg>10000){toast('Connection is slow… still waiting');lastMsg=Date.now()}},2500);
-
-$('#join').onclick=()=>joinRoom($('#code').value);
-$('#code').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom(e.target.value)});
-if(location.hash.length===5)joinRoom(location.hash.slice(1));
-</script>
+  <script type="module" src="./js/app.js"></script>
 </body>
 </html>

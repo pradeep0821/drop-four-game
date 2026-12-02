@@ -1,0 +1,26 @@
+{
+  "name": "Buildrivo Games",
+  "short_name": "Buildrivo",
+  "description": "5-in-1 multiplayer & daily puzzle browser games: Drop Four, Word Hunt, Ultimate Tic Tac Toe, Reflex Rush, and Memory Match Duel.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f8fd",
+  "theme_color": "#6d4aff",
+  "orientation": "any",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

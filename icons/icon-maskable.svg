@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Drop Four maskable app icon">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7c5cff"/>
+      <stop offset="55%" stop-color="#6d4aff"/>
+      <stop offset="100%" stop-color="#4e2fd4"/>
+    </linearGradient>
+    <filter id="discGlowM" x="-35%" y="-35%" width="170%" height="170%">
+      <feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="#ffffff" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <!-- Full-bleed background for maskable safe zone -->
+  <rect x="0" y="0" width="512" height="512" fill="url(#bgGrad)"/>
+
+  <!-- Inner artwork scaled to 72% centered inside the 80% maskable safe zone -->
+  <g transform="translate(256, 256) scale(0.72) translate(-256, -256)">
+    <!-- Subtle inner board frame -->
+    <rect x="44" y="44" width="424" height="424" rx="84" fill="#3e22a8" fill-opacity="0.35" stroke="#ffffff" stroke-opacity="0.2" stroke-width="4"/>
+
+    <!-- 4x4 grid of slots -->
+    <g fill="#211259" fill-opacity="0.46">
+      <circle cx="116" cy="116" r="36"/>
+      <circle cx="209" cy="116" r="36"/>
+      <circle cx="303" cy="116" r="36"/>
+      <circle cx="396" cy="116" r="36"/>
+
+      <circle cx="116" cy="209" r="36"/>
+      <circle cx="209" cy="209" r="36"/>
+      <circle cx="303" cy="209" r="36"/>
+      <circle cx="396" cy="209" r="36"/>
+
+      <circle cx="116" cy="303" r="36"/>
+      <circle cx="209" cy="303" r="36"/>
+      <circle cx="303" cy="303" r="36"/>
+      <circle cx="396" cy="303" r="36"/>
+
+      <circle cx="116" cy="396" r="36"/>
+      <circle cx="209" cy="396" r="36"/>
+      <circle cx="303" cy="396" r="36"/>
+      <circle cx="396" cy="396" r="36"/>
+    </g>
+
+    <!-- Supporting discs -->
+    <g opacity="0.88">
+      <circle cx="116" cy="303" r="32" fill="#3a86ff"/>
+      <circle cx="209" cy="396" r="32" fill="#ff4d6d"/>
+      <circle cx="303" cy="396" r="32" fill="#ffb703"/>
+    </g>
+
+    <!-- Diagonal winning 4 glowing discs -->
+    <g filter="url(#discGlowM)">
+      <circle cx="116" cy="396" r="34" fill="#ff4d6d" stroke="#ffffff" stroke-width="5"/>
+      <circle cx="116" cy="389" r="22" fill="#ffffff" fill-opacity="0.22"/>
+
+      <circle cx="209" cy="303" r="34" fill="#ffb703" stroke="#ffffff" stroke-width="5"/>
+      <circle cx="209" cy="296" r="22" fill="#ffffff" fill-opacity="0.26"/>
+
+      <circle cx="303" cy="209" r="34" fill="#3a86ff" stroke="#ffffff" stroke-width="5"/>
+      <circle cx="303" cy="202" r="22" fill="#ffffff" fill-opacity="0.22"/>
+
+      <circle cx="396" cy="116" r="34" fill="#12b886" stroke="#ffffff" stroke-width="5"/>
+      <circle cx="396" cy="109" r="22" fill="#ffffff" fill-opacity="0.22"/>
+    </g>
+  </g>
+</svg>
