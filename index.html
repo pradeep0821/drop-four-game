@@ -65,6 +65,9 @@ h1 i{display:inline-block;width:.62em;height:.62em;border-radius:50%;background:
 .board{display:inline-flex;gap:6px;padding:12px;background:var(--bd);border-radius:24px;box-shadow:0 26px 50px -24px var(--bd2),inset 0 -6px 0 var(--bd2);transition:background .5s;max-width:100%}
 .col{display:flex;flex-direction:column;gap:6px;border:0;background:none;padding:0;cursor:pointer;position:relative;border-radius:14px;flex-shrink:0;touch-action:manipulation}
 .col:disabled{cursor:default}
+.col:disabled{opacity:1}
+.col.pending{cursor:wait!important;filter:saturate(.65)}
+.msg.pending{color:var(--mute)}
 .col:not(:disabled):hover{background:rgba(255,255,255,.18)}
 .col:not(:disabled):hover:before{content:"";position:absolute;top:-22px;left:50%;margin-left:-9px;border:9px solid transparent;border-top-color:var(--pc);border-bottom:0;animation:ar .7s ease-in-out infinite alternate}
 @keyframes ar{to{transform:translateY(5px)}}
@@ -193,6 +196,7 @@ h1{font-size:clamp(2.5rem,12vw,3.2rem)}
 const $=s=>document.querySelector(s);
 const COLORS=['#ff4d6d','#3a86ff','#12b886','#ffb703'],NAMES=['Red','Blue','Green','Gold'],PRE='dropfour-';
 let S=null,mode='local',me=0,np=2,peer=null,conns=[],host=null,isHost=false,prevMv=-1,lastMsg=0,pend=null;
+let hostHeartbeat=null,pendingTimer=null,roomGeneration=0;
 
 const show=id=>{['menu','lobby','game'].forEach(x=>$('#'+x).hidden=x!==id);if(id!=='menu')startMusic()};
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2800)};
@@ -208,6 +212,10 @@ function cancelJoinAttempt(){
   setJoinLoading(false);
   try{if(peer)peer.destroy()}catch(e){}
   peer=null;host=null;
+}
+function clearPendingMove(){
+  pend=null;
+  if(pendingTimer){clearTimeout(pendingTimer);pendingTimer=null}
 }
 
 
@@ -375,7 +383,7 @@ function check(s,r,c){
   return null;
 }
 function play(s,c){
-  if(s.over||c<0||c>=s.cols)return false;
+  if(!s||s.over||!Number.isInteger(c)||c<0||c>=s.cols)return false;
   for(let r=s.rows-1;r>=0;r--){
     const i=r*s.cols+c;
     if(s.g[i]<0){
@@ -388,6 +396,20 @@ function play(s,c){
     }
   }
   return false;
+}
+
+function validGameState(s){
+  if(!s||typeof s!=='object')return false;
+  if(!Number.isInteger(s.n)||s.n<2||s.n>4)return false;
+  if(!Number.isInteger(s.cols)||!Number.isInteger(s.rows))return false;
+  if(s.cols!==(s.n>2?8:7)||s.rows!==(s.n>2?7:6))return false;
+  if(!Array.isArray(s.g)||s.g.length!==s.cols*s.rows)return false;
+  if(!s.g.every(v=>Number.isInteger(v)&&v>=-1&&v<s.n))return false;
+  if(!Number.isInteger(s.turn)||s.turn<0||s.turn>=s.n)return false;
+  if(!Number.isInteger(s.mv)||s.mv<0)return false;
+  if(!Array.isArray(s.gone)||!s.gone.every(v=>Number.isInteger(v)&&v>=0&&v<s.n))return false;
+  if(s.win!==null&&(!Array.isArray(s.win)||!s.win.every(v=>Number.isInteger(v)&&v>=0&&v<s.g.length)))return false;
+  return typeof s.over==='boolean'&&typeof s.draw==='boolean';
 }
 
 /* =========================================
@@ -422,13 +444,16 @@ function render(){
   }
 
   const mine=mode==='local'||(s.turn===me&&!s.gone.includes(me));
+  const waitingForAck=mode==='online'&&!isHost&&!!pend;
+  $('#msg').classList.toggle('pending',waitingForAck);
   $('#msg').textContent=s.over
     ?(s.alone?'Everyone else left the game':s.draw?"It's a draw!":`${NAMES[s.turn]} wins!`)
     :mode==='local'?`${NAMES[s.turn]}'s turn`
+    :waitingForAck?'Confirming your move…'
     :mine?'Your turn':`${NAMES[s.turn]} is thinking…`;
 
   const cols=$('#board').children;
-  for(let c=0;c<cols.length;c++)cols[c].disabled=s.over||!mine;
+  for(let c=0;c<cols.length;c++){cols[c].disabled=s.over||!mine||waitingForAck;cols[c].classList.toggle('pending',waitingForAck)}
 
   for(let i=0;i<s.g.length;i++){
     const cell=cellEls[i],p=s.g[i];
@@ -469,18 +494,24 @@ function render(){
    MOVES
 ========================================= */
 function move(c){
-  if(!S||S.over)return;
+  if(!S||S.over||!Number.isInteger(c)||c<0||c>=S.cols)return;
   if(mode==='local'){if(play(S,c))render();return}
   if(S.turn!==me||S.gone.includes(me))return;
   if(isHost){if(play(S,c)){broadcast();render()}}
-  else if(host&&host.open){
-    if(!play(S,c))return;            // show my move instantly, the host confirms it
-    pend={mv:S.mv,t:Date.now()};
+  else if(host&&host.open&&!pend){
+    // Guests request a move; only the host changes the authoritative board.
+    const requestId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+    pend={id:requestId,baseMv:S.mv,t:Date.now()};
     render();
-    host.send({t:'move',c});
+    try{
+      host.send({t:'move',c,requestId});
+      pendingTimer=setTimeout(()=>{
+        if(pend&&pend.id===requestId){clearPendingMove();toast('Move confirmation timed out. Please try again.');render()}
+      },8000);
+    }catch(err){clearPendingMove();toast('Could not send your move. Check your connection.');render()}
   }
 }
-const sendState=(c,rej)=>c.open&&c.send({t:'state',s:S,you:c.pi,rej:!!rej});
+const sendState=(c,rej,requestId)=>c.open&&c.send({t:'state',s:S,you:c.pi,rej:!!rej,requestId:requestId||null});
 const broadcast=()=>conns.forEach(c=>sendState(c));
 
 addEventListener('keydown',e=>{
@@ -508,6 +539,7 @@ $('#local').onclick=()=>{mode='local';prevMv=-1;S=newGame(np);render()};
 
 /* Start a round (also used by "Play again"): drops dead connections and renumbers players */
 function startGame(){
+  clearPendingMove();
   conns=conns.filter(c=>{if(c.open)return true;try{c.close()}catch(e){}return false});
   conns.forEach((c,i)=>c.pi=i+1);
   if(!conns.length){toast('No other players are connected');sfx.err();return}
@@ -516,9 +548,13 @@ function startGame(){
 }
 $('#again').onclick=()=>{if(mode==='local'){prevMv=-1;S=newGame(S.n);render()}else startGame()};
 
-const leave=()=>{history.replaceState(null,'',location.pathname);location.reload()};
+const leave=()=>{if(hostHeartbeat){clearInterval(hostHeartbeat);hostHeartbeat=null}clearPendingMove();history.replaceState(null,'',location.pathname);location.reload()};
 $('#leave1').onclick=$('#leave2').onclick=leave;
-addEventListener('pagehide',()=>{try{peer&&peer.destroy()}catch(e){}});
+addEventListener('pagehide',()=>{
+  if(hostHeartbeat){clearInterval(hostHeartbeat);hostHeartbeat=null}
+  clearPendingMove();
+  try{peer&&peer.destroy()}catch(e){}
+});
 
 /* =========================================
    ONLINE (PeerJS)
@@ -527,6 +563,8 @@ const rcode=()=>Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(
 function dots(n){$('#dots').innerHTML=Array.from({length:4},(_,i)=>`<i class="${i<n?'on':''}" style="${i<n?'background:'+COLORS[i]:''}"></i>`).join('')}
 
 function hostRoom(){
+  if(hostHeartbeat){clearInterval(hostHeartbeat);hostHeartbeat=null}
+  clearPendingMove();
   if(typeof Peer==='undefined'){toast('Online play needs an internet connection');return}
 
   // Always start with a clean room state. A previous local game leaves S populated,
@@ -555,6 +593,7 @@ function hostRoom(){
       sfx.err();
       try{peer.destroy()}catch(x){}
       peer=null;
+      if(hostHeartbeat){clearInterval(hostHeartbeat);hostHeartbeat=null}
       show('menu');
     }
   });
@@ -573,8 +612,10 @@ function hostRoom(){
     };
 
     // Heartbeat keeps connected players synchronized.
-    setInterval(()=>{
-      if(peer&&S&&!S.over&&conns.some(c=>c.open))broadcast();
+    if(hostHeartbeat)clearInterval(hostHeartbeat);
+    const activePeer=peer;
+    hostHeartbeat=setInterval(()=>{
+      if(peer===activePeer&&activePeer&&S&&!S.over&&conns.some(c=>c.open))broadcast();
     },3000);
   });
 
@@ -598,13 +639,13 @@ function hostRoom(){
     });
 
     c.on('data',m=>{
-      if(m.t!=='move'||!S)return;
-
-      if(!S.over&&S.turn===c.pi&&!S.gone.includes(c.pi)&&play(S,m.c)){
+      if(!m||m.t!=='move'||!S)return;
+      const validRequest=Number.isInteger(m.c)&&m.c>=0&&m.c<S.cols;
+      if(validRequest&&!S.over&&S.turn===c.pi&&!S.gone.includes(c.pi)&&play(S,m.c)){
         broadcast();
         render();
       }else{
-        sendState(c,true);
+        sendState(c,true,m.requestId);
       }
     });
 
@@ -617,7 +658,7 @@ function hostRoom(){
         toast('A player left the room');
         lobby();
       }else{
-        toast(NAMES[c.pi]+' left the game');
+        toast((NAMES[c.pi]||'A player')+' left the game');
 
         if(!S.gone.includes(c.pi))S.gone.push(c.pi);
 
@@ -649,7 +690,7 @@ function joinRoom(code){
   if(peer)return;
   if(typeof Peer==='undefined'){toast('Online play needs an internet connection');return}
 
-  mode='online';isHost=false;S=null;pend=null;lastMsg=0;
+  mode='online';isHost=false;S=null;clearPendingMove();lastMsg=0;
   setJoinLoading(true,'Connecting to the matchmaking service…');
   peer=new Peer();
 
@@ -696,14 +737,19 @@ function joinRoom(code){
         toast('That room is full or already started');sfx.err();
       }
       else if(m.t==='state'){
-        // ignore a stale heartbeat that arrives while my own move is still on its way
-        if(!m.rej&&pend&&m.s.mv<pend.mv&&Date.now()-pend.t<2500)return;
-        if(m.rej||!pend||m.s.mv>=pend.mv)pend=null;
+        if(!validGameState(m.s)){
+          console.warn('Ignored invalid game state from host');
+          return;
+        }
+        // Ignore heartbeat snapshots until the host confirms or rejects this request.
+        if(pend&&!m.rej&&m.s.mv<=pend.baseMv)return;
+        if(pend&&(m.rej||m.s.mv>pend.baseMv))clearPendingMove();
         S=m.s;render();
       }
     });
 
     host.on('close',()=>{
+      clearPendingMove();
       if($('#joinLoader').hidden===false){
         cancelJoinAttempt();show('menu');toast('Could not join the room. Please try again.');sfx.err();
       }else{
