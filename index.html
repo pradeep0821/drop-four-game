@@ -497,46 +497,106 @@ function dots(n){$('#dots').innerHTML=Array.from({length:4},(_,i)=>`<i class="${
 
 function hostRoom(){
   if(typeof Peer==='undefined'){toast('Online play needs an internet connection');return}
-  mode='online';isHost=true;me=0;conns=[];
+
+  // Always start with a clean room state. A previous local game leaves S populated,
+  // and the host's connection handler treats any populated S as an already-started game.
+  S=null;
+  host=null;
+  pend=null;
+  prevMv=-1;
+  lastMsg=0;
+  mode='online';
+  isHost=true;
+  me=0;
+  conns=[];
+
   const code=rcode();
   peer=new Peer(PRE+code);
+
   peer.on('error',e=>{
-    if(e.type==='unavailable-id'){try{peer.destroy()}catch(x){}hostRoom()}
-    else{toast('Could not reach the matchmaking service');sfx.err();show('menu')}
+    if(e.type==='unavailable-id'){
+      try{peer.destroy()}catch(x){}
+      peer=null;
+      hostRoom();
+    }else{
+      console.error('Host PeerJS error:',e);
+      toast('Could not reach the matchmaking service');
+      sfx.err();
+      try{peer.destroy()}catch(x){}
+      peer=null;
+      show('menu');
+    }
   });
+
   peer.on('open',()=>{
-    show('lobby');$('#lc').textContent=code;$('#lt').textContent='Share this code';$('#start').hidden=false;lobby();
+    show('lobby');
+    $('#lc').textContent=code;
+    $('#lt').textContent='Share this code';
+    $('#start').hidden=false;
+    lobby();
+
     $('#copy').onclick=()=>{
       const u=location.origin+location.pathname+'#'+code;
-      (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Invite link copied'),()=>toast('Share code '+code));
+      (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject())
+        .then(()=>toast('Invite link copied'),()=>toast('Share code '+code));
     };
-    // heartbeat: keeps every screen in sync and heals any missed message
-    setInterval(()=>{if(S&&!S.over&&conns.some(c=>c.open))broadcast()},3000);
+
+    // Heartbeat keeps connected players synchronized.
+    setInterval(()=>{
+      if(peer&&S&&!S.over&&conns.some(c=>c.open))broadcast();
+    },3000);
   });
+
   peer.on('connection',c=>{
+    // Reject only when a game has started or all three guest slots are occupied.
     if(S||conns.filter(x=>x.open).length>=3){
-      c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),300)});return;
+      c.on('open',()=>{
+        c.send({t:'full'});
+        setTimeout(()=>c.close(),300);
+      });
+      return;
     }
-    c.pi=conns.length+1;conns.push(c);
-    c.on('open',()=>{sfx.join();lobby()});
+
+    c.pi=conns.length+1;
+    conns.push(c);
+
+    c.on('open',()=>{
+      console.log('Player connected:',c.pi);
+      sfx.join();
+      lobby();
+    });
+
     c.on('data',m=>{
       if(m.t!=='move'||!S)return;
-      if(!S.over&&S.turn===c.pi&&!S.gone.includes(c.pi)&&play(S,m.c)){broadcast();render()}
-      else sendState(c,true);          // move not accepted: send the real board back
+
+      if(!S.over&&S.turn===c.pi&&!S.gone.includes(c.pi)&&play(S,m.c)){
+        broadcast();
+        render();
+      }else{
+        sendState(c,true);
+      }
     });
+
     c.on('close',()=>{
       sfx.leave();
+
       if(!S){
-        conns=conns.filter(x=>x!==c);conns.forEach((x,i)=>x.pi=i+1);
-        toast('A player left the room');lobby();
+        conns=conns.filter(x=>x!==c);
+        conns.forEach((x,i)=>x.pi=i+1);
+        toast('A player left the room');
+        lobby();
       }else{
         toast(NAMES[c.pi]+' left the game');
+
         if(!S.gone.includes(c.pi))S.gone.push(c.pi);
+
         if(!S.over){
           if(S.gone.length>=S.n-1)S.over=S.alone=true;
           else if(S.turn===c.pi)adv(S);
         }
-        broadcast();render();
+
+        broadcast();
+        render();
       }
     });
   });
