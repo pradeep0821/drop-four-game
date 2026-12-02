@@ -83,7 +83,20 @@ function toast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('on'), 2800);
 }
 
-function showView(name) {
+let suppressHistoryPush = false;
+
+function viewToHash(name) {
+  if (name === 'menu') return '';
+  if (name === 'localSetup') return '#/drop-four';
+  if (name === 'aiSetup') return '#/drop-four/ai';
+  if (name === 'friendsSetup') return '#/drop-four/online';
+  if (name === 'game') return '#/drop-four/play';
+  if (name === 'lobby') return '#/drop-four/lobby';
+  return `#/${name}`;
+}
+
+function showView(name, { replace = false } = {}) {
+  const prevView = currentView;
   currentView = name;
   for (const v of VIEWS) {
     const el = $(`#view-${v}`);
@@ -92,6 +105,17 @@ function showView(name) {
   $('#heroHeader').hidden = name !== 'menu';
   if (name !== 'menu') {
     audio.startMusic();
+  }
+  if (!suppressHistoryPush && name !== 'arcadeStage') {
+    const targetHash = viewToHash(name);
+    const nextUrl = targetHash ? targetHash : location.pathname + location.search;
+    if (location.hash !== targetHash && !(targetHash === '' && !location.hash)) {
+      if (replace || prevView === 'menu' && name === 'menu') {
+        history.replaceState({ view: name }, '', nextUrl);
+      } else {
+        history.pushState({ view: name }, '', nextUrl);
+      }
+    }
   }
   if (name === 'menu') refreshHomeCards();
   if (name === 'profile') renderProfileView();
@@ -332,6 +356,12 @@ async function launchArcadeGame(gameId, options = {}) {
   destroyActiveArcadeGame();
   const container = $('#arcadeContainer');
   container.innerHTML = '<div class="card" style="text-align:center"><p class="note">Loading game…</p></div>';
+  if (!suppressHistoryPush) {
+    const targetHash = `#/${gameId}`;
+    if (location.hash !== targetHash) {
+      history.pushState({ view: 'arcadeStage', gameId }, '', targetHash);
+    }
+  }
   showView('arcadeStage');
 
   try {
@@ -1346,6 +1376,43 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+window.addEventListener('popstate', () => {
+  suppressHistoryPush = true;
+  try {
+    const h = location.hash;
+    if (!h || h === '#' || h === '#/') {
+      destroyActiveArcadeGame();
+      cleanupActiveMatch();
+      showView('menu');
+      return;
+    }
+    if (h.startsWith('#/')) {
+      const slug = h.slice(2);
+      const arcadeGame = ARCADE_GAMES.find((g) => !g.native && g.id === slug);
+      if (arcadeGame) {
+        cleanupActiveMatch();
+        launchArcadeGame(slug);
+        return;
+      }
+      const slugMap = {
+        'drop-four': 'localSetup',
+        'drop-four/ai': 'aiSetup',
+        'drop-four/online': 'friendsSetup',
+        daily: 'daily',
+        leaderboard: 'leaderboard',
+        profile: 'profile',
+        settings: 'settings',
+      };
+      const targetView = slugMap[slug] || 'menu';
+      destroyActiveArcadeGame();
+      cleanupActiveMatch();
+      showView(targetView);
+    }
+  } finally {
+    suppressHistoryPush = false;
+  }
+});
+
 /* =========================================
    INIT
    ========================================= */
@@ -1360,6 +1427,28 @@ if (params.get('uttt')) {
   launchArcadeGame('ultimate-tic-tac-toe', { joinCode: params.get('uttt') });
 } else if (params.get('mem')) {
   launchArcadeGame('memory-match', { joinCode: params.get('mem') });
-} else if (location.hash.length === 5) {
+} else if (/^#[A-Z]{4}$/i.test(location.hash)) {
   joinByCode(location.hash.slice(1));
+} else if (location.hash.startsWith('#/')) {
+  suppressHistoryPush = true;
+  try {
+    const slug = location.hash.slice(2);
+    const arcadeGame = ARCADE_GAMES.find((g) => !g.native && g.id === slug);
+    if (arcadeGame) {
+      launchArcadeGame(slug);
+    } else {
+      const slugMap = {
+        'drop-four': 'localSetup',
+        'drop-four/ai': 'aiSetup',
+        'drop-four/online': 'friendsSetup',
+        daily: 'daily',
+        leaderboard: 'leaderboard',
+        profile: 'profile',
+        settings: 'settings',
+      };
+      if (slugMap[slug]) showView(slugMap[slug]);
+    }
+  } finally {
+    suppressHistoryPush = false;
+  }
 }

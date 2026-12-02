@@ -3,8 +3,8 @@
  * Supports offline local gameplay, Daily Drop, and AI matches.
  */
 
-const CACHE_VERSION = 'buildrivo-games-v1';
-const RUNTIME_CACHE = 'buildrivo-games-runtime-v1';
+const CACHE_VERSION = 'buildrivo-games-v2';
+const RUNTIME_CACHE = 'buildrivo-games-runtime-v2';
 
 const CORE_ASSETS = [
   './',
