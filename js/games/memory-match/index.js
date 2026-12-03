@@ -1011,6 +1011,13 @@ export function mount(container, ctx = {}) {
       });
     });
 
+    peer.on('disconnected', () => {
+      if (destroyed || !peer || peer.destroyed) return;
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        try { peer.reconnect(); } catch {}
+      }
+    });
+
     peer.on('error', (err) => {
       if (destroyed) return;
       onlineStatus = 'error';
@@ -1090,6 +1097,13 @@ export function mount(container, ctx = {}) {
         stopTimer();
         render();
       });
+    });
+
+    peer.on('disconnected', () => {
+      if (destroyed || !peer || peer.destroyed) return;
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        try { peer.reconnect(); } catch {}
+      }
     });
 
     peer.on('error', (err) => {
@@ -1532,9 +1546,18 @@ export function mount(container, ctx = {}) {
 
   startNewGame();
 
+  function onVisibilityReconnect() {
+    if (destroyed || !peer || peer.destroyed) return;
+    if (document.visibilityState === 'visible' && peer.disconnected) {
+      try { peer.reconnect(); } catch {}
+    }
+  }
+  document.addEventListener('visibilitychange', onVisibilityReconnect);
+
   return {
     destroy() {
       destroyed = true;
+      document.removeEventListener('visibilitychange', onVisibilityReconnect);
       stopTimer();
       clearMismatchTimer();
       clearTimeout(toastTimeout);

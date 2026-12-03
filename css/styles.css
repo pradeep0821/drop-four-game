@@ -940,7 +940,7 @@ select.seg { appearance: auto; padding: 8px 12px; color: var(--ink); }
 .conn-dot.slow { background: var(--warn); }
 .conn-dot.off { background: var(--err); }
 
-.game-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.game-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; min-height: 28px; flex-wrap: wrap; }
 .bar { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; flex-wrap: wrap; }
 .pl {
   display: flex; align-items: center; gap: 8px;
@@ -976,8 +976,16 @@ select.seg { appearance: auto; padding: 8px 12px; color: var(--ink); }
 }
 .col:disabled { cursor: default; }
 .col.pending { cursor: wait !important; }
-.col:not(:disabled):hover, .col:not(:disabled):focus-visible { background: rgba(255, 255, 255, 0.16); }
-.col:not(:disabled):hover::before, .col:not(:disabled):focus-visible::before {
+@media (hover: hover) {
+  .col:not(:disabled):hover { background: rgba(255, 255, 255, 0.16); }
+  .col:not(:disabled):hover::before {
+    content: ""; position: absolute; top: -20px; left: 50%; margin-left: -9px;
+    border: 9px solid transparent; border-top-color: var(--pc); border-bottom: 0;
+    animation: arrowBob 0.7s ease-in-out infinite alternate;
+  }
+}
+.col:not(:disabled):focus-visible { background: rgba(255, 255, 255, 0.16); }
+.col:not(:disabled):focus-visible::before {
   content: ""; position: absolute; top: -20px; left: 50%; margin-left: -9px;
   border: 9px solid transparent; border-top-color: var(--pc); border-bottom: 0;
   animation: arrowBob 0.7s ease-in-out infinite alternate;

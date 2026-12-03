@@ -163,6 +163,8 @@ export function createNetworkManager(callbacks = {}) {
   let connectionStatus = 'disconnected';
   let destroyed = false;
   let hostRetries = 0;
+  let lastPlayerInfo = {};
+  let hasOpenedHost = false;
 
   let connectTimer = null;
   let pendingTimer = null;
@@ -218,6 +220,7 @@ export function createNetworkManager(callbacks = {}) {
     gameState = null;
     remotePlayers = [];
     lastMsgAt = 0;
+    hasOpenedHost = false;
   }
 
   function buildHostPlayersList() {
@@ -390,14 +393,16 @@ export function createNetworkManager(callbacks = {}) {
   }
 
   /**
-   * Creates and hosts a new 4-char PeerJS room.
+   * Creates and hosts a new 4-char PeerJS room (or re-claims a specific code).
    * @param {{ name?: string, avatar?: string }} [playerInfo]
+   * @param {{ code?: string }} [options]
    */
-  function hostRoom(playerInfo = {}) {
+  function hostRoom(playerInfo = {}, options = {}) {
     if (destroyed) return;
     resetState();
     if (!requirePeerJS()) return;
 
+    lastPlayerInfo = { ...playerInfo };
     isHost = true;
     mySeat = 0;
     hostPlayer = {
@@ -408,7 +413,8 @@ export function createNetworkManager(callbacks = {}) {
       connected: true
     };
 
-    const code = generateRoomCode();
+    const requested = typeof options.code === 'string' ? options.code.toUpperCase().trim() : '';
+    const code = /^[A-Z]{4}$/.test(requested) ? requested : generateRoomCode();
     roomCode = code;
     setConnState('connecting');
 
@@ -423,6 +429,14 @@ export function createNetworkManager(callbacks = {}) {
       cb.onToast('Could not reach the matchmaking service');
     }, HOST_OPEN_TIMEOUT_MS);
 
+    activePeer.on('disconnected', () => {
+      if (peer !== activePeer || destroyed) return;
+      setConnState('slow');
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        try { activePeer.reconnect(); } catch {}
+      }
+    });
+
     activePeer.on('error', err => {
       if (peer !== activePeer || destroyed) return;
       if (err?.type === 'unavailable-id' && hostRetries < MAX_HOST_RETRIES) {
@@ -431,6 +445,11 @@ export function createNetworkManager(callbacks = {}) {
         try { activePeer.destroy(); } catch {}
         peer = null;
         hostRoom(playerInfo);
+        return;
+      }
+      // Keep room alive on transient network/socket errors after initial open (e.g. mobile backgrounding)
+      if (hasOpenedHost && (err?.type === 'network' || err?.type === 'socket-error' || err?.type === 'server-error' || err?.type === 'socket-closed')) {
+        setConnState('disconnected');
         return;
       }
       resetState();
@@ -442,9 +461,10 @@ export function createNetworkManager(callbacks = {}) {
     activePeer.on('open', () => {
       if (peer !== activePeer || destroyed) return;
       hostRetries = 0;
+      hasOpenedHost = true;
       if (connectTimer) { clearTimeout(connectTimer); connectTimer = null; }
       setConnState('connected');
-      startHostTimers();
+      if (!heartbeatTimer && !healthTimer) startHostTimers();
       emitHostLobby();
     });
 
@@ -571,6 +591,7 @@ export function createNetworkManager(callbacks = {}) {
     resetState();
     if (!requirePeerJS()) return;
 
+    lastPlayerInfo = { ...playerInfo };
     isHost = false;
     roomCode = cleanCode;
     mySeat = 1;
@@ -580,6 +601,13 @@ export function createNetworkManager(callbacks = {}) {
 
     const activePeer = new globalThis.Peer();
     peer = activePeer;
+
+    activePeer.on('disconnected', () => {
+      if (peer !== activePeer || destroyed) return;
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        try { activePeer.reconnect(); } catch {}
+      }
+    });
 
     // Covers BOTH signaling server open AND data channel open.
     connectTimer = setTimeout(() => {
@@ -878,9 +906,31 @@ export function createNetworkManager(callbacks = {}) {
     setConnState('disconnected');
   }
 
+  /**
+   * Reconnects signaling or re-claims the room after mobile app-switching / minimize.
+   */
+  function ensureConnected() {
+    if (destroyed || !roomCode) return;
+    if (peer && !peer.destroyed) {
+      if (peer.disconnected) {
+        setConnState('connecting');
+        try { peer.reconnect(); } catch {}
+      }
+      return;
+    }
+    if (isHost && !gameState) {
+      const codeToRestore = roomCode;
+      hostRoom(lastPlayerInfo, { code: codeToRestore });
+    } else if (!isHost && !gameState) {
+      const codeToRejoin = roomCode;
+      joinRoom(codeToRejoin, lastPlayerInfo);
+    }
+  }
+
   return {
     hostRoom,
     joinRoom,
+    ensureConnected,
     leaveRoom,
     setReady,
     startGame,

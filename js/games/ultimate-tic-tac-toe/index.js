@@ -863,6 +863,13 @@ export function mount(container, ctx = {}) {
       bindConnection(incoming, 'host');
     });
 
+    peer.on('disconnected', () => {
+      if (destroyed || !peer || peer.destroyed) return;
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        try { peer.reconnect(); } catch { /* ignore */ }
+      }
+    });
+
     peer.on('error', (err) => {
       if (destroyed) return;
       onlineStatus = `Room error: ${err?.type || 'connection failed'}`;
@@ -901,6 +908,13 @@ export function mount(container, ctx = {}) {
       if (destroyed) return;
       const out = peer.connect(PEER_PREFIX + code, { reliable: true });
       bindConnection(out, 'guest');
+    });
+
+    peer.on('disconnected', () => {
+      if (destroyed || !peer || peer.destroyed) return;
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        try { peer.reconnect(); } catch { /* ignore */ }
+      }
     });
 
     peer.on('error', (err) => {
@@ -1212,6 +1226,14 @@ export function mount(container, ctx = {}) {
   }
 
   container.addEventListener('click', onClick);
+  function onVisibilityReconnect() {
+    if (destroyed || !peer || peer.destroyed) return;
+    if (document.visibilityState === 'visible' && peer.disconnected) {
+      try { peer.reconnect(); } catch { /* ignore */ }
+    }
+  }
+  document.addEventListener('visibilitychange', onVisibilityReconnect);
+
   container.addEventListener('input', onInput);
 
   render();
@@ -1219,6 +1241,7 @@ export function mount(container, ctx = {}) {
   return {
     destroy() {
       destroyed = true;
+      document.removeEventListener('visibilitychange', onVisibilityReconnect);
       clearAllTimers();
       cleanupNetwork();
       container.removeEventListener('click', onClick);

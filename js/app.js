@@ -1063,8 +1063,41 @@ $('#confirmLeaveBtn').onclick = () => {
 /* =========================================
    ONLINE MULTIPLAYER (PeerJS)
    ========================================= */
+const ACTIVE_ROOM_KEY = 'df_active_room_v1';
+
+function saveActiveRoomSession(lobby) {
+  if (!lobby?.roomCode) return;
+  try {
+    sessionStorage.setItem(ACTIVE_ROOM_KEY, JSON.stringify({
+      role: lobby.isHost ? 'host' : 'guest',
+      roomCode: lobby.roomCode,
+      ts: Date.now(),
+    }));
+  } catch {}
+}
+
+function clearActiveRoomSession() {
+  try { sessionStorage.removeItem(ACTIVE_ROOM_KEY); } catch {}
+}
+
+function loadActiveRoomSession() {
+  try {
+    const raw = sessionStorage.getItem(ACTIVE_ROOM_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.roomCode || Date.now() - Number(parsed.ts || 0) > 15 * 60 * 1000) {
+      clearActiveRoomSession();
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 const network = createNetworkManager({
   onLobbyUpdate(lobby) {
+    saveActiveRoomSession(lobby);
     $('#joinLoader').hidden = true;
     showView('lobby');
     $('#lobbyCode').textContent = lobby.roomCode || '····';
@@ -1142,6 +1175,7 @@ const network = createNetworkManager({
     if (currentView === 'lobby') showView('friendsSetup');
   },
   onLeft(reason) {
+    clearActiveRoomSession();
     $('#joinLoader').hidden = true;
     if (currentView === 'lobby' || currentView === 'game') {
       if (reason && reason !== 'left') toast('Disconnected from room');
@@ -1149,6 +1183,14 @@ const network = createNetworkManager({
     }
   },
 });
+
+function recoverRoomOnForeground() {
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+  network.ensureConnected();
+}
+document.addEventListener('visibilitychange', recoverRoomOnForeground);
+window.addEventListener('pageshow', recoverRoomOnForeground);
+window.addEventListener('online', recoverRoomOnForeground);
 
 $('#createRoomBtn').onclick = () => {
   const prof = getProfile();
@@ -1182,6 +1224,7 @@ $('#cancelJoinBtn').onclick = () => {
 };
 
 $('#lobbyLeaveBtn').onclick = () => {
+  clearActiveRoomSession();
   network.leaveRoom('left');
   showView('menu');
 };
@@ -1680,11 +1723,33 @@ if (params.get('uttt')) {
         profile: 'profile',
         settings: 'settings',
       };
-      if (slugMap[slug]) showView(slugMap[slug]);
+      if (slug === 'lobby') {
+        const saved = loadActiveRoomSession();
+        if (saved?.roomCode) {
+          const prof = getProfile();
+          if (saved.role === 'host') {
+            network.hostRoom({ name: prof.name, avatar: prof.avatar }, { code: saved.roomCode });
+          } else {
+            network.joinRoom(saved.roomCode, { name: prof.name, avatar: prof.avatar });
+          }
+        } else {
+          showView('friendsSetup', { replace: true });
+        }
+      } else if (slugMap[slug]) {
+        showView(slugMap[slug]);
+      } else {
+        showView('menu', { replace: true });
+      }
     }
   } finally {
     suppressHistoryPush = false;
   }
 } else {
-  showView('menu', { replace: true });
+  const saved = loadActiveRoomSession();
+  if (saved?.roomCode && saved.role === 'host') {
+    const prof = getProfile();
+    network.hostRoom({ name: prof.name, avatar: prof.avatar }, { code: saved.roomCode });
+  } else {
+    showView('menu', { replace: true });
+  }
 }
