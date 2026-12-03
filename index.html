@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" href="./icons/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./css/styles.css">
   <script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
@@ -23,7 +23,7 @@
   <header class="topbar">
     <button class="brand-pill" id="navHomeBtn" aria-label="Return to Buildrivo Games Home">
       <span class="brand-dot" aria-hidden="true"></span>
-      <span>Buildrivo Games</span>
+      <span class="brand-text">Buildrivo Games</span>
     </button>
     <div class="top-actions">
       <button class="profile-chip" id="navProfileBtn" aria-label="Open player profile">
@@ -48,6 +48,13 @@
     <div class="hero" id="heroHeader">
       <h1>Buildrivo <span class="arcade-badge">Games</span></h1>
       <p class="sub">5-in-1 Multiplayer &amp; Daily Puzzle Hub — Drop Four, Word Hunt, Ultimate Tic Tac Toe, Reflex Rush &amp; Memory Match.</p>
+      <div class="hub-status-bar">
+        <div class="hub-xp-wrap">
+          <span class="hub-xp-label" id="hubLevelText">Lv 1 · Newcomer</span>
+          <div class="xp-bar hub-xp-bar"><div class="xp-fill" id="hubXpFill" style="width:0%"></div></div>
+        </div>
+        <span class="timer-pill" id="hubDailyProgress">0/4 Daily</span>
+      </div>
     </div>
 
     <!-- HOME VIEW -->
@@ -80,10 +87,10 @@
           <span class="mc-desc">Easy, Medium, or Hard tactical opponents.</span>
         </button>
 
-        <button class="mode-card" id="homeFriendsBtn" style="grid-column: span 2;">
+        <button class="mode-card wide" id="homeFriendsBtn">
           <div class="mc-top">
             <span class="mc-icon">🌐</span>
-            <span class="mc-badge" id="homeOnlineBadge" style="background:var(--soft);color:var(--bd2)">Online</span>
+            <span class="mc-badge soft" id="homeOnlineBadge">Online</span>
           </div>
           <span class="mc-title">Drop Four Online Rooms</span>
           <span class="mc-desc">Create a private room or join with a 4-letter code or invite link.</span>
@@ -94,6 +101,7 @@
       <div class="arcade-section" id="dailyChallengesSection">
         <div class="section-head">
           <h2 class="section-title">Daily Challenges (UTC)</h2>
+          <span class="timer-pill" id="dailyProgressBadge">0/4 Done</span>
         </div>
         <div class="daily-strip" id="dailyChallengesStrip"></div>
       </div>
@@ -110,6 +118,7 @@
       <div class="arcade-section" id="arcadeHubSection">
         <div class="section-head">
           <h2 class="section-title">All Games</h2>
+          <button class="seg surprise-btn" id="surpriseMeBtn" type="button">🎲 Surprise Me</button>
         </div>
         <div class="arcade-controls">
           <input id="arcadeSearchInput" class="arcade-search" type="search" placeholder="Search games…" aria-label="Search arcade games">
@@ -317,6 +326,14 @@
         </select>
       </div>
       <div class="toggle-row">
+        <label for="themeModeSelect">Appearance</label>
+        <select id="themeModeSelect" class="seg">
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+          <option value="system">System</option>
+        </select>
+      </div>
+      <div class="toggle-row">
         <label for="reducedMotionToggle">Reduced Motion</label>
         <input id="reducedMotionToggle" type="checkbox">
       </div>
@@ -370,6 +387,25 @@
       <button class="btn alt sm" id="cancelJoinBtn" style="margin-top:14px">Cancel</button>
     </div>
   </div>
+
+  <nav class="bottom-nav" id="bottomNav" aria-label="Primary navigation">
+    <button class="bnav-btn" type="button" data-nav="menu" aria-current="page">
+      <span class="bnav-ico">🏠</span>
+      <span>Hub</span>
+    </button>
+    <button class="bnav-btn" type="button" data-nav="daily">
+      <span class="bnav-ico">📅</span>
+      <span>Daily</span>
+    </button>
+    <button class="bnav-btn" type="button" data-nav="leaderboard">
+      <span class="bnav-ico">🏆</span>
+      <span>Ranks</span>
+    </button>
+    <button class="bnav-btn" type="button" data-nav="profile">
+      <span class="bnav-ico">👤</span>
+      <span>Profile</span>
+    </button>
+  </nav>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

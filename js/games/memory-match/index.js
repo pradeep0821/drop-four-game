@@ -71,15 +71,17 @@ const CSS = `
 
 .mm-btn {
   appearance: none;
-  border: 1px solid var(--line, #ded6f2);
+  border: 1.5px solid var(--line, #ded6f2);
   background: var(--card, #ffffff);
   color: var(--ink, #1e1633);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   font-weight: 700;
+  min-height: 44px;
   padding: 8px 14px;
-  border-radius: 12px;
+  border-radius: 14px;
   cursor: pointer;
+  touch-action: manipulation;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -119,10 +121,10 @@ const CSS = `
 
 .mm-card-panel {
   background: var(--card, #ffffff);
-  border: 1px solid var(--line, #ded6f2);
-  border-radius: 18px;
+  border: 1.5px solid var(--line, #ded6f2);
+  border-radius: 22px;
   padding: 14px;
-  box-shadow: 0 8px 24px rgba(30, 22, 51, 0.06);
+  box-shadow: 0 10px 26px -14px rgba(25, 28, 31, 0.18);
 }
 
 .mm-tabs {
@@ -147,11 +149,13 @@ const CSS = `
   background: transparent;
   color: var(--mute, #63597a);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   font-weight: 700;
+  min-height: 42px;
   padding: 8px 10px;
   border-radius: 10px;
   cursor: pointer;
+  touch-action: manipulation;
   transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -290,6 +294,16 @@ const CSS = `
 }
 
 @media (max-width: 520px) {
+  .mm-card-panel {
+    padding: 12px;
+    border-radius: 20px;
+  }
+  .mm-hud-duel {
+    gap: 6px;
+  }
+  .mm-player-pill {
+    padding: 7px 9px;
+  }
   .mm-board {
     gap: 7px;
   }
@@ -674,7 +688,9 @@ export function mount(container, ctx = {}) {
   });
 
   // UI & game state
-  let activeMode = ctx.isOnline?.() ? 'online' : 'solo';
+  let activeMode = (ctx.initialMode === 'daily' || ctx.initialMode === 'online' || ctx.initialMode === 'duel' || ctx.initialMode === 'solo')
+    ? ctx.initialMode
+    : 'solo';
   let selectedTheme = 'emoji';
   let selectedDifficulty = 'medium';
   let dailyDate = getUTCDateString();
@@ -791,6 +807,24 @@ export function mount(container, ctx = {}) {
         dailyData.bestStreak = Math.max(dailyData.bestStreak, dailyData.currentStreak);
       }
       saveJSON(DAILY_KEY, dailyData);
+    }
+
+    try {
+      ctx?.recordArcadeResult?.({
+        gameId: 'memory-match',
+        mode: activeMode,
+        result: 'win',
+        xpBase: activeMode === 'daily' ? 45 : 30,
+        statsPatch: {
+          matchesFound: gameState?.totalPairs || 0,
+          bestTimeSec: Math.max(1, Math.round(elapsedMs / 1000)),
+          moves: gameState?.moves || 0,
+        },
+        dailyDateStr: activeMode === 'daily' ? dailyDate : null,
+        dailyPayload: activeMode === 'daily' ? { timeMs: elapsedMs, moves: gameState?.moves || 0 } : null,
+      });
+    } catch {
+      // Ignore host callback errors
     }
   }
 
@@ -1348,7 +1382,7 @@ export function mount(container, ctx = {}) {
           </div>
           <div class="mm-header-actions">
             <button type="button" class="mm-btn mm-btn-sm" data-mm-mute aria-label="Toggle sound">${muted ? '🔇 Muted' : '🔊 Sound'}</button>
-            ${typeof ctx.onExit === 'function' ? '<button type="button" class="mm-btn mm-btn-sm" data-mm-exit>← Back to Arcade</button>' : ''}
+            ${typeof ctx.onExit === 'function' ? '<button type="button" class="mm-btn mm-btn-sm" data-mm-exit>← Hub</button>' : ''}
           </div>
         </div>
 

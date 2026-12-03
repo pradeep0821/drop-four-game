@@ -103,6 +103,18 @@ function showView(name, { replace = false } = {}) {
     if (el) el.hidden = v !== name;
   }
   $('#heroHeader').hidden = name !== 'menu';
+  const hideBottomNav = name === 'game' || name === 'arcadeStage' || name === 'lobby';
+  const bottomNav = $('#bottomNav');
+  if (bottomNav) {
+    bottomNav.hidden = hideBottomNav;
+    document.body.classList.toggle('has-bottom-nav', !hideBottomNav);
+    $$('#bottomNav .bnav-btn').forEach((btn) => {
+      const active = btn.dataset.nav === name;
+      btn.classList.toggle('active', active);
+      if (active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    });
+  }
   if (name !== 'menu') {
     audio.startMusic();
   }
@@ -131,11 +143,31 @@ function updateTopBar() {
   $('#topAvatar').textContent = prof.avatar;
   $('#topName').textContent = prof.name;
   $('#topLevel').textContent = `Lv ${lvl.level}`;
+  const hubLvl = $('#hubLevelText');
+  const hubXp = $('#hubXpFill');
+  if (hubLvl) hubLvl.textContent = `Lv ${lvl.level} · ${lvl.title}`;
+  if (hubXp) hubXp.style.width = `${lvl.progressPct}%`;
+}
+
+function getThemeMode() {
+  try {
+    return localStorage.getItem('bg_theme_mode_v1') || 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+function applyThemeMode(mode) {
+  const resolved = mode === 'system'
+    ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+    : mode;
+  document.documentElement.setAttribute('data-theme', resolved === 'dark' ? 'dark' : 'light');
 }
 
 function applySettings() {
   const settings = getSettings();
   document.documentElement.style.setProperty('--h', settings.themeHue);
+  applyThemeMode(getThemeMode());
   fx.setReducedMotion(settings.reducedMotion);
   $$('#themes button').forEach((b) => {
     b.setAttribute('aria-pressed', String(Number(b.dataset.h) === settings.themeHue));
@@ -157,6 +189,12 @@ window.addEventListener('offline', updateOnlineStatus);
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshing) return;
+      refreshing = true;
+      location.reload();
+    });
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
 }
@@ -236,15 +274,27 @@ function refreshHomeCards() {
 function renderDailyChallengesStrip(today, dropFourDone) {
   const strip = $('#dailyChallengesStrip');
   if (!strip) return;
-  const dailyGames = ARCADE_GAMES.filter((g) => g.hasDaily);
+  const dailyGames = ARCADE_GAMES.filter((g) => g.hasDaily).map((g) => ({
+    ...g,
+    solved: g.id === 'drop-four'
+      ? dropFourDone
+      : Boolean(getArcadeDailyHistory(g.id)[today]?.solved),
+  }));
+  const solvedCount = dailyGames.filter((g) => g.solved).length;
+  const totalCount = dailyGames.length;
+  const progressText = solvedCount === totalCount ? `${solvedCount}/${totalCount} All Clear!` : `${solvedCount}/${totalCount} Done`;
+  const badge = $('#dailyProgressBadge');
+  const hubDaily = $('#hubDailyProgress');
+  if (badge) badge.textContent = progressText;
+  if (hubDaily) hubDaily.textContent = `🔥 ${solvedCount}/${totalCount} Daily`;
+
+  // Sort incomplete challenges first so players see what's left today
+  dailyGames.sort((a, b) => Number(a.solved) - Number(b.solved));
   strip.innerHTML = '';
   for (const g of dailyGames) {
-    const solved = g.id === 'drop-four'
-      ? dropFourDone
-      : Boolean(getArcadeDailyHistory(g.id)[today]?.solved);
     const btn = document.createElement('button');
-    btn.className = 'strip-pill';
-    btn.innerHTML = `<span>${g.icon}</span><span>${g.title}</span><span class="done-dot">${solved ? '✅' : 'Play'}</span>`;
+    btn.className = `strip-pill${g.solved ? ' is-done' : ''}`;
+    btn.innerHTML = `<span>${g.icon}</span><span>${g.title}</span><span class="done-dot">${g.solved ? '✅' : 'Play'}</span>`;
     btn.onclick = () => launchArcadeGame(g.id, { initialMode: 'daily' });
     strip.append(btn);
   }
@@ -308,7 +358,22 @@ function renderArcadeGrid() {
   });
 
   if (filtered.length === 0) {
-    grid.innerHTML = '<p class="note" style="grid-column:1/-1;text-align:center">No games match your search.</p>';
+    grid.innerHTML = `
+      <div style="grid-column:1/-1;text-align:center;padding:18px 12px">
+        <p class="note" style="margin-top:0;margin-bottom:10px">No games match your search.</p>
+        <button class="btn alt sm" id="resetArcadeFiltersBtn" type="button">Reset Filters</button>
+      </div>`;
+    const resetBtn = $('#resetArcadeFiltersBtn');
+    if (resetBtn) {
+      resetBtn.onclick = () => {
+        arcadeFilter = 'all';
+        arcadeSearchQuery = '';
+        const si = $('#arcadeSearchInput');
+        if (si) si.value = '';
+        renderArcadeFilters();
+        renderArcadeGrid();
+      };
+    }
     return;
   }
 
@@ -316,14 +381,16 @@ function renderArcadeGrid() {
   for (const g of filtered) {
     const card = document.createElement('article');
     card.className = 'arcade-card';
+    const isMp = g.tags.includes('multiplayer');
     card.innerHTML = `
       <div class="arcade-card-top">
         <div class="arcade-icon" style="background:${g.accent}1f">${g.icon}</div>
-        <div class="arcade-tags">
-          ${g.modes.slice(0, 3).map((m) => `<span class="arcade-tag">${m}</span>`).join('')}
-        </div>
+        <span class="arcade-tag ${isMp ? 'mp' : 'solo'}">${isMp ? '👥 Multiplayer' : '🧩 Solo'}</span>
       </div>
       <h3>${g.title}</h3>
+      <div class="arcade-tags">
+        ${g.modes.slice(0, 3).map((m) => `<span class="arcade-tag">${m}</span>`).join('')}
+      </div>
       <p>${g.description}</p>
       <button class="btn sm" style="width:100%;background:${g.accent};box-shadow:0 8px 18px -10px ${g.accent}">Play ${g.title}</button>
     `;
@@ -1303,6 +1370,8 @@ function renderSettingsView() {
   $('#musVolRange').value = String(audio.musicVolume);
   $('#hapticsToggle').checked = audio.hapticsOn;
   $('#timerSelect').value = String(s.turnTimerSec || 0);
+  const themeSel = $('#themeModeSelect');
+  if (themeSel) themeSel.value = getThemeMode();
   $('#reducedMotionToggle').checked = Boolean(s.reducedMotion);
   $('#analyticsToggle').checked = Boolean(s.analyticsConsent);
 }
@@ -1311,6 +1380,30 @@ $('#sfxVolRange').oninput = (e) => audio.setSfxVolume(Number(e.target.value));
 $('#musVolRange').oninput = (e) => audio.setMusicVolume(Number(e.target.value));
 $('#hapticsToggle').onchange = (e) => audio.setHapticsOn(e.target.checked);
 $('#timerSelect').onchange = (e) => saveSettings({ turnTimerSec: Number(e.target.value) });
+const themeSelEl = $('#themeModeSelect');
+if (themeSelEl) {
+  themeSelEl.onchange = (e) => {
+    const mode = e.target.value;
+    try { localStorage.setItem('bg_theme_mode_v1', mode); } catch {}
+    applyThemeMode(mode);
+  };
+}
+const bottomNavEl = $('#bottomNav');
+if (bottomNavEl) {
+  bottomNavEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.bnav-btn');
+    if (!btn) return;
+    const target = btn.dataset.nav;
+    if (target) showView(target);
+  });
+}
+const surpriseBtn = $('#surpriseMeBtn');
+if (surpriseBtn) {
+  surpriseBtn.onclick = () => {
+    const pick = ARCADE_GAMES[Math.floor(Math.random() * ARCADE_GAMES.length)];
+    if (pick) launchArcadeGame(pick.id);
+  };
+}
 $('#reducedMotionToggle').onchange = (e) => {
   saveSettings({ reducedMotion: e.target.checked });
   applySettings();
@@ -1451,4 +1544,6 @@ if (params.get('uttt')) {
   } finally {
     suppressHistoryPush = false;
   }
+} else {
+  showView('menu', { replace: true });
 }

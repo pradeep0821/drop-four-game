@@ -51,9 +51,9 @@ const SCOPED_CSS = `
 .wh-card {
   background: var(--wh-card);
   border: 1.5px solid var(--wh-line);
-  border-radius: 18px;
-  padding: 14px 16px;
-  box-shadow: 0 8px 24px rgba(31, 22, 56, 0.06);
+  border-radius: 22px;
+  padding: 16px;
+  box-shadow: 0 10px 26px -14px rgba(25, 28, 31, 0.18);
 }
 
 .wh-topbar {
@@ -82,11 +82,17 @@ const SCOPED_CSS = `
   background: var(--wh-card);
   color: var(--wh-ink);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   font-weight: 600;
-  padding: 7px 12px;
-  border-radius: 12px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 14px;
   cursor: pointer;
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
 }
 
@@ -139,11 +145,13 @@ const SCOPED_CSS = `
   background: transparent;
   color: var(--wh-mute);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 600;
-  padding: 6px 10px;
-  border-radius: 9px;
+  min-height: 38px;
+  padding: 7px 12px;
+  border-radius: 10px;
   cursor: pointer;
+  touch-action: manipulation;
   transition: background 0.15s ease, color 0.15s ease;
 }
 
@@ -155,13 +163,14 @@ const SCOPED_CSS = `
 
 .wh-select {
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.88rem;
   font-weight: 600;
   color: var(--wh-ink);
   background: var(--wh-soft);
   border: 1.5px solid var(--wh-line);
-  border-radius: 10px;
-  padding: 5px 10px;
+  border-radius: 12px;
+  min-height: 40px;
+  padding: 6px 12px;
   cursor: pointer;
 }
 
@@ -393,12 +402,21 @@ const SCOPED_CSS = `
 }
 
 @media (max-width: 460px) {
+  .wh-card {
+    padding: 13px 12px;
+    border-radius: 20px;
+  }
   .wh-hud {
     grid-template-columns: repeat(2, 1fr);
   }
   .wh-grid {
     gap: 3px;
-    padding: 6px;
+    padding: 5px;
+    border-radius: 14px;
+  }
+  .wh-word-chip {
+    padding: 6px 11px;
+    font-size: 0.84rem;
   }
 }
 `;
@@ -470,7 +488,9 @@ export function mount(container, ctx = {}) {
   const ac = new AbortController();
   const { signal } = ac;
 
-  let mode = 'daily'; // 'daily' | 'relaxed' | 'timed'
+  let mode = (ctx?.initialMode === 'relaxed' || ctx?.initialMode === 'timed' || ctx?.initialMode === 'daily')
+    ? ctx.initialMode
+    : 'daily'; // 'daily' | 'relaxed' | 'timed'
   let difficulty = 'medium'; // 'easy' | 'medium' | 'hard'
   let themeFilter = 'random';
   let timedDuration = 90; // 90 | 120
@@ -500,7 +520,7 @@ export function mount(container, ctx = {}) {
     <div class="wh-card wh-controls">
       <div class="wh-topbar">
         <div class="wh-title-wrap">
-          <button type="button" class="wh-btn" data-action="exit">← Arcade</button>
+          <button type="button" class="wh-btn" data-action="exit">← Hub</button>
           <h2 class="wh-title">🔎 Word Hunt</h2>
         </div>
         <button type="button" class="wh-btn" data-action="new">New Puzzle</button>
@@ -781,16 +801,18 @@ export function mount(container, ctx = {}) {
     renderHud();
 
     ctx?.recordArcadeResult?.({
-      game: 'word-hunt',
+      gameId: 'word-hunt',
       mode,
-      difficulty: puzzle.difficulty,
-      theme: puzzle.theme,
-      won,
-      score,
-      timeSec: elapsedSec,
-      wordsFound: wordsFoundCount,
-      totalWords,
-      dateStr: puzzle.dateStr || null,
+      result: won ? 'win' : 'loss',
+      xpBase: won ? (mode === 'daily' ? 45 : 30) : 10,
+      statsPatch: {
+        wordsFound: wordsFoundCount,
+        bestScore: score,
+        bestTimeSec: won ? elapsedSec : null,
+        durationSec: elapsedSec,
+      },
+      dailyDateStr: won && mode === 'daily' ? (puzzle.dateStr || null) : null,
+      dailyPayload: won && mode === 'daily' ? { score, timeSec: elapsedSec } : null,
     });
 
     bannerEl.hidden = false;

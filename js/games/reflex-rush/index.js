@@ -115,15 +115,20 @@ const SCOPED_CSS = `
 
 .rr-btn {
   appearance: none;
-  border: 1px solid var(--line, #dcd8eb);
+  border: 1.5px solid var(--line, #dcd8eb);
   background: var(--card, #ffffff);
   color: var(--ink, #1e1b2e);
   font: inherit;
   font-weight: 700;
-  font-size: 0.9rem;
-  padding: 9px 14px;
-  border-radius: 12px;
+  font-size: 0.92rem;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 14px;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
   touch-action: manipulation;
 }
@@ -170,6 +175,7 @@ const SCOPED_CSS = `
   font: inherit;
   font-weight: 700;
   font-size: 0.88rem;
+  min-height: 42px;
   padding: 8px 10px;
   border-radius: 10px;
   cursor: pointer;
@@ -184,10 +190,10 @@ const SCOPED_CSS = `
 
 .rr-card {
   background: var(--card, #ffffff);
-  border: 1px solid var(--line, #dcd8eb);
-  border-radius: 18px;
+  border: 1.5px solid var(--line, #dcd8eb);
+  border-radius: 22px;
   padding: 16px;
-  box-shadow: 0 8px 24px rgba(24, 18, 58, 0.06);
+  box-shadow: 0 10px 26px -14px rgba(25, 28, 31, 0.18);
 }
 
 .rr-modes {
@@ -536,7 +542,9 @@ export function mount(container, ctx = {}) {
   let destroyed = false;
   let store = readStore();
   let activeTab = 'play'; // 'play' | 'daily' | 'records'
-  let mode = 'practice'; // 'practice' | 'daily' | 'duel'
+  let mode = (ctx?.initialMode === 'daily' || ctx?.initialMode === 'duel' || ctx?.initialMode === 'practice')
+    ? ctx.initialMode
+    : 'practice'; // 'practice' | 'daily' | 'duel'
   let padState = 'ready'; // 'ready' | 'waiting' | 'signal' | 'round_result' | 'false_start' | 'invalid_tap' | 'interrupted' | 'handoff' | 'summary'
   let waitTimer = null;
   let toastTimer = null;
@@ -663,14 +671,15 @@ export function mount(container, ctx = {}) {
       ctx?.recordArcadeResult?.({
         gameId: 'reflex-rush',
         mode: isOfficialDaily ? 'daily' : 'practice',
-        score: stats.score,
-        bestMs: stats.bestMs,
-        avgMs: stats.avgMs,
-        falseStarts: stats.falseStarts,
-        isDaily: isOfficialDaily,
-        dateStr: todayUTC,
-        won: true,
-        timestamp: Date.now()
+        result: 'win',
+        xpBase: isOfficialDaily ? 45 : 25,
+        statsPatch: {
+          bestMs: stats.bestMs,
+          avgMs: stats.avgMs,
+          bestScore: stats.score,
+        },
+        dailyDateStr: isOfficialDaily ? todayUTC : null,
+        dailyPayload: isOfficialDaily ? { bestMs: stats.bestMs, avgMs: stats.avgMs, score: stats.score } : null,
       });
     } catch {
       // Ignore host callback errors
@@ -722,11 +731,13 @@ export function mount(container, ctx = {}) {
         ctx?.recordArcadeResult?.({
           gameId: 'reflex-rush',
           mode: 'duel',
-          score: Math.max(duelResults[1].score, duelResults[2].score),
-          bestMs: Math.min(duelResults[1].bestMs ?? 9999, duelResults[2].bestMs ?? 9999),
-          avgMs: comparison.winner === 2 ? duelResults[2].avgMs : duelResults[1].avgMs,
-          won: comparison.winner === 1,
-          timestamp: Date.now()
+          result: comparison.winner === 0 ? 'draw' : (comparison.winner === 1 ? 'win' : 'loss'),
+          xpBase: 30,
+          statsPatch: {
+            bestScore: Math.max(duelResults[1].score, duelResults[2].score),
+            bestMs: Math.min(duelResults[1].bestMs ?? 9999, duelResults[2].bestMs ?? 9999),
+            avgMs: comparison.winner === 2 ? duelResults[2].avgMs : duelResults[1].avgMs,
+          },
         });
       } catch {
         // Ignore host callback errors
@@ -1194,7 +1205,7 @@ export function mount(container, ctx = {}) {
       <div class="rr-root">
         <div class="rr-header">
           <div class="rr-header-left">
-            ${typeof ctx?.onExit === 'function' ? '<button type="button" class="rr-btn rr-btn-sm" id="rrExitBtn">← Back to Arcade</button>' : ''}
+            ${typeof ctx?.onExit === 'function' ? '<button type="button" class="rr-btn rr-btn-sm" id="rrExitBtn">← Hub</button>' : ''}
             <div class="rr-title">⚡ Reflex Rush ${pbBadge}</div>
           </div>
         </div>

@@ -3,8 +3,8 @@
  * Supports offline local gameplay, Daily Drop, and AI matches.
  */
 
-const CACHE_VERSION = 'buildrivo-games-v2';
-const RUNTIME_CACHE = 'buildrivo-games-runtime-v2';
+const CACHE_VERSION = 'buildrivo-games-v5';
+const RUNTIME_CACHE = 'buildrivo-games-runtime-v5';
 
 const CORE_ASSETS = [
   './',
@@ -108,6 +108,25 @@ async function networkFirstExternal(request) {
   }
 }
 
+async function networkFirstSameOrigin(request) {
+  const cache = await caches.open(CACHE_VERSION);
+  try {
+    const response = await fetch(request);
+    if (response && response.ok) {
+      cache.put(request, response.clone()).catch(() => {});
+    }
+    return response;
+  } catch {
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    if (request.mode === 'navigate') {
+      const fallback = (await cache.match('./index.html')) || (await cache.match('./404.html'));
+      if (fallback) return fallback;
+    }
+    return new Response('Offline', { status: 503, statusText: 'Service Unavailable' });
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
@@ -116,7 +135,7 @@ self.addEventListener('fetch', (event) => {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
   if (url.origin === self.location.origin) {
-    event.respondWith(staleWhileRevalidate(request));
+    event.respondWith(networkFirstSameOrigin(request));
   } else {
     event.respondWith(networkFirstExternal(request));
   }

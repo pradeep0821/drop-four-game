@@ -77,15 +77,17 @@ function getScopedStyles() {
 
 .uttt-btn {
   appearance: none;
-  border: 1px solid var(--uttt-line);
+  border: 1.5px solid var(--uttt-line);
   background: var(--uttt-card);
   color: var(--uttt-ink);
   font-family: inherit;
   font-weight: 600;
   font-size: 0.9rem;
+  min-height: 44px;
   padding: 8px 14px;
-  border-radius: 12px;
+  border-radius: 14px;
   cursor: pointer;
+  touch-action: manipulation;
   transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
   display: inline-flex;
   align-items: center;
@@ -135,7 +137,8 @@ function getScopedStyles() {
 }
 
 .uttt-mode-tab {
-  flex: 1 1 130px;
+  flex: 1 1 110px;
+  min-height: 42px;
   border: none;
   background: transparent;
   color: var(--uttt-mute);
@@ -145,6 +148,7 @@ function getScopedStyles() {
   padding: 8px 12px;
   border-radius: 10px;
   cursor: pointer;
+  touch-action: manipulation;
   transition: background 0.15s ease, color 0.15s ease;
 }
 
@@ -174,15 +178,17 @@ function getScopedStyles() {
 }
 
 .uttt-pill {
-  padding: 5px 11px;
+  min-height: 38px;
+  padding: 6px 12px;
   border-radius: 999px;
-  border: 1px solid var(--uttt-line);
+  border: 1.5px solid var(--uttt-line);
   background: transparent;
   color: var(--uttt-mute);
   font-family: inherit;
   font-weight: 600;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .uttt-pill.is-active {
@@ -200,15 +206,16 @@ function getScopedStyles() {
 }
 
 .uttt-input {
-  border: 1px solid var(--uttt-line);
-  border-radius: 10px;
-  padding: 7px 11px;
+  border: 1.5px solid var(--uttt-line);
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 8px 11px;
   font-family: inherit;
   font-weight: 700;
-  font-size: 0.92rem;
+  font-size: 1rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  width: 96px;
+  width: 104px;
   text-align: center;
   color: var(--uttt-ink);
   background: var(--uttt-card);
@@ -241,6 +248,25 @@ function getScopedStyles() {
 @media (max-width: 820px) {
   .uttt-layout {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .uttt-board-card {
+    padding: 10px;
+    border-radius: 18px;
+  }
+  .uttt-macro-grid {
+    gap: 6px;
+  }
+  .uttt-micro-board {
+    gap: 3px;
+    padding: 4px;
+    border-radius: 10px;
+  }
+  .uttt-cell {
+    border-radius: 5px;
+    font-size: clamp(0.8rem, 3.2vw, 1.1rem);
   }
 }
 
@@ -507,7 +533,9 @@ export function mount(container, ctx = {}) {
   }
 
   // App state
-  let mode = 'ai'; // 'local' | 'ai' | 'online'
+  let mode = (ctx?.initialMode === 'local' || ctx?.initialMode === 'online' || ctx?.initialMode === 'ai')
+    ? ctx.initialMode
+    : 'ai'; // 'local' | 'ai' | 'online'
   let difficulty = 'medium'; // 'easy' | 'medium' | 'hard'
   let aiSide = 'O'; // human is X, AI is O
   let game = createGame();
@@ -616,17 +644,32 @@ export function mount(container, ctx = {}) {
 
   function recordOutcomeIfFinished() {
     if (!game.winner) return;
+    let result = 'win';
     if (mode === 'ai') {
-      if (game.winner === 'D') sessionStats.draws++;
-      else if (game.winner === aiSide) sessionStats.losses++;
-      else sessionStats.wins++;
+      if (game.winner === 'D') { sessionStats.draws++; result = 'draw'; }
+      else if (game.winner === aiSide) { sessionStats.losses++; result = 'loss'; }
+      else { sessionStats.wins++; result = 'win'; }
     } else if (mode === 'online') {
-      if (game.winner === 'D') sessionStats.draws++;
-      else if (game.winner === myOnlineMark) sessionStats.wins++;
-      else sessionStats.losses++;
+      if (game.winner === 'D') { sessionStats.draws++; result = 'draw'; }
+      else if (game.winner === myOnlineMark) { sessionStats.wins++; result = 'win'; }
+      else { sessionStats.losses++; result = 'loss'; }
     } else {
-      if (game.winner === 'D') sessionStats.draws++;
-      else sessionStats.wins++;
+      if (game.winner === 'D') { sessionStats.draws++; result = 'draw'; }
+      else { sessionStats.wins++; result = 'win'; }
+    }
+    try {
+      ctx?.recordArcadeResult?.({
+        gameId: 'ultimate-tic-tac-toe',
+        mode,
+        result,
+        xpBase: result === 'win' ? 40 : result === 'draw' ? 20 : 12,
+        statsPatch: {
+          moves: Array.isArray(game.moves) ? game.moves.length : 0,
+          aiBestDifficulty: mode === 'ai' && result === 'win' ? difficulty : undefined,
+        },
+      });
+    } catch {
+      // Ignore host callback errors
     }
   }
 
@@ -1056,7 +1099,7 @@ export function mount(container, ctx = {}) {
       <div class="uttt-root">
         <header class="uttt-header">
           <div class="uttt-title-wrap">
-            <button type="button" class="uttt-btn uttt-btn-sm" data-action="exit">← Back to Arcade</button>
+            <button type="button" class="uttt-btn uttt-btn-sm" data-action="exit">← Hub</button>
             <h2 class="uttt-title">Ultimate Tic Tac Toe</h2>
           </div>
           <div class="uttt-actions" style="flex:0 0 auto;">
