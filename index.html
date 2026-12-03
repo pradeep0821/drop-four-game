@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#6d4aff">
+  <meta name="theme-color" content="#12082e">
   <meta name="color-scheme" content="light dark">
   <title>Buildrivo Games – 5-in-1 Browser Game Hub</title>
   <meta name="description" content="Play Drop Four, Word Hunt, Ultimate Tic Tac Toe, Reflex Rush, and Memory Match Duel on Buildrivo Games — zero sign-up, offline-ready multiplayer.">
@@ -16,27 +16,62 @@
   <link rel="apple-touch-icon" href="./icons/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./css/styles.css">
   <script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
   <header class="topbar">
-    <button class="brand-pill" id="navHomeBtn" aria-label="Return to Buildrivo Games Home">
-      <span class="brand-dot" aria-hidden="true"></span>
-      <span class="brand-text">Buildrivo Games</span>
+    <button class="icon-btn menu-toggle" id="navMenuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navDrawer">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
+    <button class="brand-pill" id="navHomeBtn" type="button" aria-label="Return to Buildrivo Games Home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path fill="#fff" d="M7.2 8.2h9.6a3.6 3.6 0 0 1 3.6 3.6v1.2a2.8 2.8 0 0 1-2.8 2.8h-.7a1.6 1.6 0 0 1-1.3-.7l-1.1-1.6H9.5l-1.1 1.6a1.6 1.6 0 0 1-1.3.7h-.7a2.8 2.8 0 0 1-2.8-2.8v-1.2a3.6 3.6 0 0 1 3.6-3.6z"/><circle cx="8.2" cy="12" r="1" fill="#7c4dff"/><circle cx="15.7" cy="11.2" r=".75" fill="#7c4dff"/><circle cx="17.2" cy="12.7" r=".75" fill="#7c4dff"/></svg>
+      </span>
+      <span class="brand-text"><span class="brand-strong">Buildrivo</span> <span class="brand-sub">Games</span></span>
+    </button>
+
+    <nav class="desk-nav" aria-label="Primary">
+      <button class="desk-link active" type="button" data-go="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5z" fill="currentColor"/></svg> Home</button>
+      <button class="desk-link" type="button" data-go="games"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 8h10a4 4 0 0 1 4 4v1.2A3.8 3.8 0 0 1 17.2 17h-1.1a2 2 0 0 1-1.6-.8L13 14h-2l-1.5 2.2a2 2 0 0 1-1.6.8H6.8A3.8 3.8 0 0 1 3 13.2V12a4 4 0 0 1 4-4zm1.2 3.1a1 1 0 1 0 0 2h.8v.8a1 1 0 1 0 2 0v-.8h.8a1 1 0 1 0 0-2h-.8v-.8a1 1 0 1 0-2 0v.8h-.8zM16.2 11.2a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8zm1.6 1.6a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8z"/></svg> Games</button>
+      <button class="desk-link" type="button" data-go="leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4h10v2a5 5 0 0 1-3.2 4.7 6 6 0 0 1 1.2 3.5V16H15v4H9v-4H8.9v-1.8a6 6 0 0 1 1.3-3.5A5 5 0 0 1 7 6V4zm2.2 2a7 7 0 0 0 5.6 0H9.2zM4 6h2v1a3 3 0 0 1-2 2.8V6zm14 0h2v3.8A3 3 0 0 1 18 7V6z"/></svg> Leaderboard</button>
+      <button class="desk-link" type="button" data-go="daily"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 3 2.2 4.6L19 8.2l-3.5 3.4.8 4.9L12 14.8 7.7 16.5l.8-4.9L5 8.2l4.8-.6L12 3z"/></svg> Challenges</button>
+      <button class="desk-link" type="button" data-go="howto"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 15.2a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4zM12 6.2a3.2 3.2 0 0 1 1.2 6.2h-.2v.6h-2v-2h.8a1.2 1.2 0 1 0-1.2-1.2H8.6A3.2 3.2 0 0 1 12 6.2z"/></svg> How to Play</button>
+    </nav>
+
     <div class="top-actions">
-      <button class="profile-chip" id="navProfileBtn" aria-label="Open player profile">
-        <span id="topAvatar">🔴</span>
-        <span id="topName">Player</span>
+      <button class="icon-btn utility-btn" id="musBtn" type="button" aria-label="Toggle music" title="Music">🎵</button>
+      <button class="icon-btn utility-btn" id="sndBtn" type="button" aria-label="Toggle sound effects" title="Sound effects">🔊</button>
+      <button class="icon-btn utility-btn" id="navSettingsBtn" type="button" aria-label="Open settings" title="Settings">⚙️</button>
+      <button class="profile-chip" id="navProfileBtn" type="button" aria-label="Open player profile">
+        <span class="avatar-orb" id="topAvatar">🔴</span>
+        <span id="topName" class="profile-name">Player</span>
         <span class="lvl-badge" id="topLevel">Lv 1</span>
       </button>
-      <button class="icon-btn" id="musBtn" aria-label="Toggle music" title="Music">🎵</button>
-      <button class="icon-btn" id="sndBtn" aria-label="Toggle sound effects" title="Sound effects">🔊</button>
-      <button class="icon-btn" id="navSettingsBtn" aria-label="Open settings" title="Settings">⚙️</button>
     </div>
   </header>
+
+  <div class="nav-drawer" id="navDrawer" hidden>
+    <button class="drawer-backdrop" id="drawerBackdrop" type="button" aria-label="Close menu"></button>
+    <div class="drawer-panel" role="dialog" aria-label="Menu">
+      <div class="drawer-head">
+        <strong>Buildrivo Games</strong>
+        <button class="icon-btn" id="drawerCloseBtn" type="button" aria-label="Close menu">✕</button>
+      </div>
+      <button class="drawer-link" type="button" data-go="menu">Home</button>
+      <button class="drawer-link" type="button" data-go="games">Games</button>
+      <button class="drawer-link" type="button" data-go="leaderboard">Leaderboard</button>
+      <button class="drawer-link" type="button" data-go="daily">Challenges</button>
+      <button class="drawer-link" type="button" data-go="howto">How to Play</button>
+      <button class="drawer-link" type="button" data-go="settings">Settings</button>
+      <div class="drawer-utils">
+        <button class="seg" type="button" id="drawerMusBtn">🎵 Music</button>
+        <button class="seg" type="button" id="drawerSndBtn">🔊 Sound</button>
+      </div>
+      <button class="drawer-link" id="homeProfileBtn" type="button">Profile &amp; stats</button>
+    </div>
+  </div>
 
   <div class="offline-banner" id="offlineBanner" hidden role="status">
     Offline mode: Local Play, AI Practice, and Daily Drop are available. Online rooms require internet.
@@ -47,75 +82,98 @@
 
   <main>
     <div class="hero" id="heroHeader">
-      <h1>Buildrivo <span class="arcade-badge">Games</span></h1>
-      <p class="sub">Five games, one hub. Play Drop Four, Word Hunt, Ultimate Tic Tac Toe, Reflex Rush and Memory Match with friends or solo.</p>
-      <div class="hub-status-bar">
-        <div class="hub-xp-wrap">
-          <span class="hub-xp-label" id="hubLevelText">Lv 1 · Newcomer</span>
-          <div class="xp-bar hub-xp-bar"><div class="xp-fill" id="hubXpFill" style="width:0%"></div></div>
+      <div class="hero-copy">
+        <h1>
+          <span class="hero-line">Play More.</span>
+          <span class="hero-line accent-blue">Think Faster.</span>
+          <span class="hero-line accent-gold">Have Fun.</span>
+        </h1>
+        <p class="sub">Your next favorite game is just one click away!</p>
+        <div class="hero-actions">
+          <button class="btn explore-btn" id="exploreGamesBtn" type="button" data-go="games">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M9 7.5v9l8-4.5-8-4.5z"/></svg>
+            Explore Games
+            <span aria-hidden="true">→</span>
+          </button>
+          <div class="hero-alt">
+            <button class="ghost-link" id="homePlayNow" type="button">Pass &amp; Play</button>
+            <button class="ghost-link" id="homeAIBtn" type="button">Vs AI</button>
+          </div>
         </div>
-        <span class="timer-pill" id="hubDailyProgress">0/4 Daily</span>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="sky-glow"></div>
+        <div class="island island-back"><span class="tree"></span><span class="tree sm"></span></div>
+        <div class="island island-front"><span class="tree"></span></div>
+        <div class="gem"></div>
+        <div class="c4-frame">
+          <div class="c4-grid">
+            <i class="r"></i><i class="y"></i><i class="r"></i><i class="y"></i><i class="b"></i><i class="r"></i>
+            <i class="y"></i><i class="r"></i><i class="y"></i><i class="b"></i><i class="y"></i><i class="b"></i>
+            <i class="b"></i><i class="y"></i><i class="r"></i><i class="y"></i><i class="r"></i><i class="y"></i>
+            <i class="r"></i><i class="b"></i><i class="y"></i><i class="r"></i><i class="b"></i><i class="r"></i>
+            <i class="y"></i><i class="r"></i><i class="b"></i><i class="y"></i><i class="r"></i><i class="b"></i>
+          </div>
+        </div>
+        <div class="pad">
+          <span class="dpad"></span>
+          <span class="pbtn"></span>
+          <span class="pbtn b2"></span>
+        </div>
+        <div class="cup"></div>
+        <div class="coin c1"></div>
+        <div class="coin c2"></div>
+        <div class="coin c3"></div>
+        <div class="coin-stack"></div>
       </div>
     </div>
 
     <!-- HOME VIEW -->
     <section id="view-menu" aria-label="Home menu">
-      <div class="home-grid">
-        <button class="mode-card featured" id="homePlayNow">
-          <div class="mc-top">
-            <span class="mc-icon">🎮</span>
-            <span class="mc-badge">2–4 players</span>
-          </div>
+      <div class="feature-strip">
+        <button class="feature-card" type="button" data-go="games">
+          <span class="feature-ico gamepad" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 8h10a4 4 0 0 1 4 4v1.2A3.8 3.8 0 0 1 17.2 17h-1.1a2 2 0 0 1-1.6-.8L13 14h-2l-1.5 2.2a2 2 0 0 1-1.6.8H6.8A3.8 3.8 0 0 1 3 13.2V12a4 4 0 0 1 4-4z"/></svg>
+          </span>
           <span>
-            <span class="mc-title">Drop Four: Pass &amp; Play</span>
-            <span class="mc-desc">Jump into a classic match on one device in seconds.</span>
+            <strong>5 Games</strong>
+            <em>One hub, ready offline</em>
           </span>
         </button>
-
-        <button class="mode-card daily-card" id="homeDailyBtn">
-          <div class="mc-top">
-            <span class="mc-icon">📅</span>
-            <span class="mc-badge" id="homeDailyBadge">Today</span>
-          </div>
+        <button class="feature-card" type="button" data-go="daily">
+          <span class="feature-ico cal" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 3h2v2h6V3h2v2h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2V3zm12 8H5v8h14v-8z"/></svg>
+          </span>
           <span>
-            <span class="mc-title">Daily Drop</span>
-            <span class="mc-desc" id="homeDailyDesc">Solve today's UTC puzzle and grow your streak.</span>
+            <strong>Daily Challenges</strong>
+            <em>Best your daily goal!</em>
           </span>
         </button>
-
-        <button class="mode-card" id="homeAIBtn">
-          <div class="mc-top">
-            <span class="mc-icon">🤖</span>
-            <span class="mc-badge soft">Solo</span>
-          </div>
-          <span>
-            <span class="mc-title">Drop Four vs AI</span>
-            <span class="mc-desc">Easy, Medium or Hard opponents.</span>
+        <button class="feature-card" id="homeFriendsBtn" type="button">
+          <span class="feature-ico people" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm8 .5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5zM3.5 19v-1.2C3.5 15.5 5.6 14 8 14s4.5 1.5 4.5 3.8V19h-9zm9.2 0v-1.1c0-1.3.5-2.4 1.4-3.2.6-.1 1.3-.2 2-.2 2.2 0 4.1 1.3 4.1 3.4V19h-7.5z"/></svg>
           </span>
-        </button>
-
-        <button class="mode-card wide" id="homeFriendsBtn">
-          <div class="mc-top">
-            <span class="mc-icon">🌐</span>
-            <span class="mc-badge soft" id="homeOnlineBadge">Online</span>
-          </div>
           <span>
-            <span class="mc-title">Online Rooms</span>
-            <span class="mc-desc">Create a private room, or join with a 4-letter code or invite link.</span>
+            <strong>Online Multiplayer</strong>
+            <em>Play with friends worldwide!</em>
           </span>
+          <span class="mc-badge soft" id="homeOnlineBadge">Online</span>
         </button>
       </div>
 
-      <!-- DAILY CHALLENGES STRIP -->
-      <div class="arcade-section" id="dailyChallengesSection">
-        <div class="section-head">
-          <h2 class="section-title">Daily challenges (UTC)</h2>
-          <span class="timer-pill" id="dailyProgressBadge">0/4 Done</span>
+      <div class="arcade-section" id="arcadeHubSection">
+        <div class="section-head games-head">
+          <h2 class="section-title">Our Games</h2>
+          <button class="see-all" id="seeAllGamesBtn" type="button">See All →</button>
+          <div class="arcade-filters" id="arcadeFilterRow" role="group" aria-label="Filter games by category"></div>
         </div>
-        <div class="daily-strip" id="dailyChallengesStrip"></div>
+        <div class="arcade-controls">
+          <input id="arcadeSearchInput" class="arcade-search" type="search" placeholder="Search games…" aria-label="Search arcade games">
+          <button class="seg surprise-btn" id="surpriseMeBtn" type="button">🎲 Surprise me</button>
+        </div>
+        <div class="arcade-grid" id="arcadeGrid"></div>
       </div>
 
-      <!-- RECENTLY PLAYED STRIP -->
       <div class="arcade-section" id="recentlyPlayedSection" hidden>
         <div class="section-head">
           <h2 class="section-title">Recently played</h2>
@@ -123,26 +181,46 @@
         <div class="recent-strip" id="recentlyPlayedStrip"></div>
       </div>
 
-      <!-- UNIFIED ARCADE GAMES -->
-      <div class="arcade-section" id="arcadeHubSection">
-        <div class="section-head">
-          <h2 class="section-title">All games</h2>
-          <button class="seg surprise-btn" id="surpriseMeBtn" type="button">🎲 Surprise me</button>
-        </div>
-        <div class="arcade-controls">
-          <input id="arcadeSearchInput" class="arcade-search" type="search" placeholder="Search games…" aria-label="Search arcade games">
-          <div class="arcade-filters" id="arcadeFilterRow" role="group" aria-label="Filter games by category"></div>
-        </div>
-        <div class="arcade-grid" id="arcadeGrid"></div>
+      <div class="dash-row">
+        <article class="dash-card daily-dash" id="dailyChallengesSection">
+          <div class="section-head">
+            <h2 class="section-title"><span aria-hidden="true">🏆</span> Daily Challenge</h2>
+            <span class="xp-chip">+75 XP</span>
+          </div>
+          <p class="daily-lead" id="homeDailyDesc">Complete today's challenge and earn XP!</p>
+          <div class="goal-row">
+            <div class="goal-track" aria-hidden="true"><div class="goal-fill" id="dailyGoalFill"></div></div>
+            <span class="goal-frac" id="dailyGoalFraction">0 / 4</span>
+          </div>
+          <div class="daily-actions">
+            <span class="timer-pill" id="homeDailyBadge">Today</span>
+            <span class="timer-pill sr-only" id="hubDailyProgress">0/4 Daily</span>
+            <span class="timer-pill sr-only" id="dailyProgressBadge">0/4 Done</span>
+            <button class="btn play-gold" id="homeDailyBtn" type="button">Play Now</button>
+          </div>
+          <div class="daily-strip" id="dailyChallengesStrip"></div>
+        </article>
+
+        <article class="dash-card lb-dash">
+          <div class="section-head">
+            <h2 class="section-title"><span aria-hidden="true">🏆</span> Leaderboard</h2>
+            <button class="see-all" id="homeLeaderboardBtn" type="button">View Full Leaderboard →</button>
+          </div>
+          <div class="hub-status-bar">
+            <div class="hub-xp-wrap">
+              <span class="hub-xp-label" id="hubLevelText">Lv 1 · Newcomer</span>
+              <div class="xp-bar hub-xp-bar"><div class="xp-fill" id="hubXpFill" style="width:0%"></div></div>
+            </div>
+          </div>
+          <div id="homeLeaderboardList"></div>
+        </article>
       </div>
 
-      <div class="quick-nav">
-        <button class="seg" id="homeLeaderboardBtn">🏆 Leaderboard</button>
-        <button class="seg" id="homeProfileBtn">👤 Profile &amp; stats</button>
-        <button class="seg" id="homeInstallBtn" hidden>📲 Install app</button>
+      <div class="theme-row">
+        <span class="lbl">Board color</span>
+        <div class="themes" id="themes" role="group" aria-label="Board color theme"></div>
+        <button class="seg install-chip" id="homeInstallBtn" type="button" hidden>📲 Install app</button>
       </div>
-
-      <div class="themes" id="themes" role="group" aria-label="Board color theme"></div>
     </section>
 
     <!-- ARCADE GAME STAGE -->
@@ -151,15 +229,29 @@
     </section>
 
     <!-- LOCAL SETUP VIEW -->
-    <section class="card" id="view-localSetup" hidden aria-label="Local match setup">
+    <section class="card" id="view-localSetup" hidden aria-label="Drop Four setup">
       <div class="card-header">
-        <h2 class="card-title">Pass &amp; Play</h2>
+        <h2 class="card-title">Drop Four</h2>
         <button class="btn alt sm" data-back="menu">Back</button>
       </div>
+      <h3 class="setup-label">Local match</h3>
       <span class="lbl">Number of players</span>
       <div class="row" id="localNpRow"></div>
       <p class="note note-flush">2 players use a classic 7×6 board. 3–4 players expand to an 8×7 arena.</p>
       <button class="btn" id="startLocalBtn">Start local match</button>
+
+      <hr class="divider">
+
+      <div id="onlineSetup">
+        <h3 class="setup-label">Online match</h3>
+        <p class="note note-flush">Create a private peer-to-peer room and share the invite link, or enter a 4-letter code.</p>
+        <button class="btn" id="createRoomBtn">Create online room</button>
+        <p class="note note-center">or join an existing room</p>
+        <div class="join">
+          <input id="roomCodeInput" maxlength="4" placeholder="CODE" aria-label="4-letter room code" autocomplete="off" autocapitalize="characters">
+          <button class="btn alt" id="joinRoomBtn">Join</button>
+        </div>
+      </div>
     </section>
 
     <!-- AI SETUP VIEW -->
@@ -173,21 +265,6 @@
       <span class="lbl">Total players</span>
       <div class="row" id="aiNpRow"></div>
       <button class="btn" id="startAIBtn">Start AI match</button>
-    </section>
-
-    <!-- FRIENDS ONLINE SETUP VIEW -->
-    <section class="card" id="view-friendsSetup" hidden aria-label="Online friends setup">
-      <div class="card-header">
-        <h2 class="card-title">Play with friends</h2>
-        <button class="btn alt sm" data-back="menu">Back</button>
-      </div>
-      <p class="note note-flush">Create a private peer-to-peer room and share the invite link, or enter a 4-letter code.</p>
-      <button class="btn" id="createRoomBtn">Create online room</button>
-      <p class="note note-center">or join an existing room</p>
-      <div class="join">
-        <input id="roomCodeInput" maxlength="4" placeholder="CODE" aria-label="4-letter room code" autocomplete="off" autocapitalize="characters">
-        <button class="btn alt" id="joinRoomBtn">Join</button>
-      </div>
     </section>
 
     <!-- LOBBY VIEW -->
@@ -337,8 +414,8 @@
       <div class="toggle-row">
         <label for="themeModeSelect">Appearance</label>
         <select id="themeModeSelect" class="seg">
-          <option value="light">Light</option>
           <option value="dark">Dark</option>
+          <option value="light">Light</option>
           <option value="system">System</option>
         </select>
       </div>
@@ -398,23 +475,44 @@
   </div>
 
   <nav class="bottom-nav" id="bottomNav" aria-label="Primary navigation">
-    <button class="bnav-btn" type="button" data-nav="menu" aria-current="page">
-      <span class="bnav-ico">🏠</span>
-      <span>Hub</span>
+    <button class="bnav-btn active" type="button" data-nav="menu" aria-current="page">
+      <svg class="bnav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5z" fill="currentColor"/></svg>
+      <span>Home</span>
     </button>
-    <button class="bnav-btn" type="button" data-nav="daily">
-      <span class="bnav-ico">📅</span>
-      <span>Daily</span>
+    <button class="bnav-btn" type="button" data-nav="games">
+      <svg class="bnav-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 8h10a4 4 0 0 1 4 4v1.2A3.8 3.8 0 0 1 17.2 17h-1.1a2 2 0 0 1-1.6-.8L13 14h-2l-1.5 2.2a2 2 0 0 1-1.6.8H6.8A3.8 3.8 0 0 1 3 13.2V12a4 4 0 0 1 4-4z"/></svg>
+      <span>Games</span>
     </button>
     <button class="bnav-btn" type="button" data-nav="leaderboard">
-      <span class="bnav-ico">🏆</span>
-      <span>Ranks</span>
+      <svg class="bnav-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4h10v2a5 5 0 0 1-3.2 4.7 6 6 0 0 1 1.2 3.5V16H15v4H9v-4H8.9v-1.8a6 6 0 0 1 1.3-3.5A5 5 0 0 1 7 6V4z"/></svg>
+      <span>Leaderboard</span>
+    </button>
+    <button class="bnav-btn" type="button" data-nav="daily">
+      <svg class="bnav-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 3 2.2 4.6L19 8.2l-3.5 3.4.8 4.9L12 14.8 7.7 16.5l.8-4.9L5 8.2l4.8-.6L12 3z"/></svg>
+      <span>Challenges</span>
     </button>
     <button class="bnav-btn" type="button" data-nav="profile">
-      <span class="bnav-ico">👤</span>
+      <svg class="bnav-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm0 2c-4 0-7 2-7 4.5V20h14v-1.5C19 16 16 14 12 14z"/></svg>
       <span>Profile</span>
     </button>
   </nav>
+
+  <div class="modal-backdrop" id="howToModal" hidden role="dialog" aria-modal="true" aria-labelledby="howToTitle">
+    <div class="modal-card">
+      <div class="card-header">
+        <h2 class="card-title" id="howToTitle">How to Play</h2>
+        <button class="btn alt sm" id="howToCloseBtn" type="button">Close</button>
+      </div>
+      <ul class="howto-list">
+        <li><strong>Drop Four.</strong> Take turns dropping a disc. Connect four in a row to win. Pass &amp; Play, versus AI, private online rooms, or the daily puzzle.</li>
+        <li><strong>Word Hunt.</strong> Swipe or tap connected letters to uncover hidden words. Daily, relaxed, and timed rounds.</li>
+        <li><strong>Ultimate Tic Tac Toe.</strong> Win the small boards. The cell you pick sends your opponent to their next board.</li>
+        <li><strong>Reflex Rush.</strong> Tap the moment the signal lands. Early taps count as false starts.</li>
+        <li><strong>Memory Match.</strong> Flip cards, match pairs, and build a streak solo or against a friend.</li>
+      </ul>
+      <p class="note">Local play, AI, and daily puzzles work offline. Online rooms need a connection.</p>
+    </div>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

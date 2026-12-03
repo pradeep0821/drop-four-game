@@ -96,6 +96,8 @@ function viewToHash(name) {
 }
 
 function showView(name, { replace = false } = {}) {
+  const focusOnline = name === 'friendsSetup';
+  if (focusOnline) name = 'localSetup';
   const prevView = currentView;
   currentView = name;
   for (const v of VIEWS) {
@@ -129,6 +131,19 @@ function showView(name, { replace = false } = {}) {
       }
     }
   }
+  $$('.desk-link, .drawer-link').forEach((btn) => {
+    if (!btn.dataset.go || btn.dataset.go === 'howto' || btn.dataset.go === 'games') return;
+    const active = btn.dataset.go === name;
+    btn.classList.toggle('active', active);
+  });
+  closeDrawer();
+  if (name === 'localSetup') updateOnlineStatus();
+  if (focusOnline) {
+    requestAnimationFrame(() => {
+      const online = $('#onlineSetup');
+      if (online) online.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
   if (name === 'menu') refreshHomeCards();
   if (name === 'profile') renderProfileView();
   if (name === 'leaderboard') renderLeaderboardView();
@@ -151,9 +166,9 @@ function updateTopBar() {
 
 function getThemeMode() {
   try {
-    return localStorage.getItem('bg_theme_mode_v1') || 'light';
+    return localStorage.getItem('bg_theme_mode_v1') || 'dark';
   } catch {
-    return 'light';
+    return 'dark';
   }
 }
 
@@ -161,7 +176,10 @@ function applyThemeMode(mode) {
   const resolved = mode === 'system'
     ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
     : mode;
-  document.documentElement.setAttribute('data-theme', resolved === 'dark' ? 'dark' : 'light');
+  const theme = resolved === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', theme);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#12082e' : '#f3f0ff');
 }
 
 function applySettings() {
@@ -246,7 +264,7 @@ document.addEventListener(
   'pointerdown',
   (e) => {
     audio.unlock();
-    if (e.target.closest && e.target.closest('.btn, .seg, .mode-card, .themes button, .avatar-btn')) {
+    if (e.target.closest && e.target.closest('.btn, .seg, .mode-card, .ghost-link, .desk-link, .drawer-link, .feature-card, .bnav-btn, .themes button, .avatar-btn')) {
       audio.click();
     }
   },
@@ -269,6 +287,7 @@ function refreshHomeCards() {
   renderDailyChallengesStrip(today, doneToday);
   renderRecentlyPlayedStrip();
   renderArcadeGrid();
+  renderHomeLeaderboard();
 }
 
 function renderDailyChallengesStrip(today, dropFourDone) {
@@ -287,6 +306,10 @@ function renderDailyChallengesStrip(today, dropFourDone) {
   const hubDaily = $('#hubDailyProgress');
   if (badge) badge.textContent = progressText;
   if (hubDaily) hubDaily.textContent = `🔥 ${solvedCount}/${totalCount} Daily`;
+  const frac = $('#dailyGoalFraction');
+  const fill = $('#dailyGoalFill');
+  if (frac) frac.textContent = `${solvedCount} / ${totalCount}`;
+  if (fill) fill.style.width = `${totalCount ? Math.round((solvedCount / totalCount) * 100) : 0}%`;
 
   // Sort incomplete challenges first so players see what's left today
   dailyGames.sort((a, b) => Number(a.solved) - Number(b.solved));
@@ -311,7 +334,7 @@ function renderRecentlyPlayedStrip() {
   }
   sec.hidden = false;
   strip.innerHTML = '';
-  for (const id of recentIds) {
+  for (const id of recentIds.slice(0, 4)) {
     const g = ARCADE_GAMES.find((x) => x.id === id);
     if (!g) continue;
     const btn = document.createElement('button');
@@ -326,10 +349,10 @@ function renderArcadeFilters() {
   const row = $('#arcadeFilterRow');
   if (!row) return;
   const cats = [
-    { id: 'all', label: 'All' },
+    { id: 'all', label: 'All Games' },
     { id: 'strategy', label: 'Strategy' },
     { id: 'puzzle', label: 'Puzzle' },
-    { id: 'action', label: 'Action' },
+    { id: 'action', label: 'Arcade' },
     { id: 'multiplayer', label: 'Multiplayer' },
   ];
   row.innerHTML = '';
@@ -377,26 +400,65 @@ function renderArcadeGrid() {
     return;
   }
 
+  const tileMeta = {
+    'drop-four': { badge: '2–4', solo: false, meta: 'Strategy · Multiplayer', tone: 'purple' },
+    'word-hunt': { badge: 'Solo', solo: true, meta: 'Puzzle · Solo', tone: 'green' },
+    'ultimate-tic-tac-toe': { badge: '2–4', solo: false, meta: 'Strategy · Multiplayer', tone: 'blue' },
+    'reflex-rush': { badge: 'Solo', solo: true, meta: 'Arcade · Challenge', tone: 'orange' },
+    'memory-match': { badge: '2P', solo: false, meta: 'Puzzle · Multiplayer', tone: 'gold' },
+  };
+
   grid.innerHTML = '';
   for (const g of filtered) {
+    const meta = tileMeta[g.id] || {
+      badge: g.tags.includes('multiplayer') ? 'Multi' : 'Solo',
+      solo: !g.tags.includes('multiplayer'),
+      meta: g.category,
+      tone: 'purple',
+    };
     const card = document.createElement('article');
-    card.className = 'arcade-card';
-    const isMp = g.tags.includes('multiplayer');
+    card.className = `arcade-card game-tile tone-${meta.tone}`;
     card.innerHTML = `
-      <div class="arcade-card-top">
-        <div class="arcade-icon" style="background:${g.accent}1f">${g.icon}</div>
-        <span class="arcade-tag ${isMp ? 'mp' : 'solo'}">${isMp ? '👥 Multiplayer' : '🧩 Solo'}</span>
+      <div class="game-art art-${g.id}">
+        <span class="game-badge ${meta.solo ? 'solo' : ''}">${meta.badge}</span>
       </div>
-      <h3>${g.title}</h3>
-      <div class="arcade-tags">
-        ${g.modes.slice(0, 3).map((m) => `<span class="arcade-tag">${m}</span>`).join('')}
+      <div class="game-body">
+        <h3>${g.title}</h3>
+        <p class="game-meta">${meta.meta}</p>
+        <button class="btn sm play-now" type="button">Play Now <span aria-hidden="true">▶</span></button>
+        ${g.native ? '<div class="tile-extra"><button type="button" class="mini-link" data-extra="ai">Vs AI</button><button type="button" class="mini-link" data-extra="online">Online</button></div>' : ''}
       </div>
-      <p>${g.description}</p>
-      <button class="btn sm" style="width:100%;background:${g.accent};box-shadow:0 8px 18px -10px ${g.accent}">Play ${g.title}</button>
     `;
-    card.querySelector('button').onclick = () => launchArcadeGame(g.id);
+    card.querySelector('.play-now').onclick = () => launchArcadeGame(g.id);
+    card.querySelectorAll('[data-extra]').forEach((extra) => {
+      extra.onclick = (ev) => {
+        ev.stopPropagation();
+        if (extra.dataset.extra === 'ai') showView('aiSetup');
+        else {
+          updateOnlineStatus();
+          showView('friendsSetup');
+        }
+      };
+    });
     grid.append(card);
   }
+}
+
+function renderHomeLeaderboard() {
+  const list = $('#homeLeaderboardList');
+  if (!list) return;
+  const rows = getLocalLeaderboard().slice(0, 3);
+  list.innerHTML = rows
+    .map(
+      (r, idx) => `
+    <div class="lb-mini ${r.isSelf ? 'me' : ''}">
+      <span class="lb-medal m${idx + 1}">${idx + 1}</span>
+      <span class="lb-av">${r.avatar}</span>
+      <span class="lb-name">${escapeHtml(r.name)}</span>
+      <span class="lb-xp">${Number(r.xp || 0).toLocaleString()}</span>
+    </div>`
+    )
+    .join('');
 }
 
 function destroyActiveArcadeGame() {
@@ -530,16 +592,90 @@ buildSegRow(
   (v) => { aiNp = v; }
 );
 
-// Home buttons
-$('#navHomeBtn').onclick = () => {
+function closeDrawer() {
+  const drawer = $('#navDrawer');
+  if (drawer) drawer.hidden = true;
+  const menuBtn = $('#navMenuBtn');
+  if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
+  document.body.classList.remove('drawer-open');
+}
+
+function openDrawer() {
+  const drawer = $('#navDrawer');
+  if (!drawer) return;
+  drawer.hidden = false;
+  const menuBtn = $('#navMenuBtn');
+  if (menuBtn) menuBtn.setAttribute('aria-expanded', 'true');
+  document.body.classList.add('drawer-open');
+}
+
+function goHome() {
+  closeDrawer();
   if (currentView === 'game' && S && !S.over) {
     $('#leaveModal').hidden = false;
-  } else {
-    destroyActiveArcadeGame();
-    cleanupActiveMatch();
-    showView('menu');
+    return;
   }
-};
+  destroyActiveArcadeGame();
+  cleanupActiveMatch();
+  showView('menu');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function openGames() {
+  closeDrawer();
+  const reveal = () => {
+    const sec = $('#arcadeHubSection');
+    if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  if (currentView !== 'menu') {
+    showView('menu');
+    requestAnimationFrame(reveal);
+  } else {
+    reveal();
+  }
+}
+
+// Home buttons
+$('#navHomeBtn').onclick = () => goHome();
+const menuBtn = $('#navMenuBtn');
+if (menuBtn) menuBtn.onclick = () => openDrawer();
+const drawerClose = $('#drawerCloseBtn');
+if (drawerClose) drawerClose.onclick = () => closeDrawer();
+const drawerBackdrop = $('#drawerBackdrop');
+if (drawerBackdrop) drawerBackdrop.onclick = () => closeDrawer();
+document.addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go]');
+  if (!go) return;
+  const target = go.dataset.go;
+  if (target === 'menu') { goHome(); return; }
+  if (target === 'games') { openGames(); return; }
+  if (target === 'howto') {
+    closeDrawer();
+    const modal = $('#howToModal');
+    if (modal) modal.hidden = false;
+    return;
+  }
+  closeDrawer();
+  showView(target);
+});
+const howToClose = $('#howToCloseBtn');
+if (howToClose) howToClose.onclick = () => { $('#howToModal').hidden = true; };
+const drawerMus = $('#drawerMusBtn');
+if (drawerMus) drawerMus.onclick = () => $('#musBtn').click();
+const drawerSnd = $('#drawerSndBtn');
+if (drawerSnd) drawerSnd.onclick = () => $('#sndBtn').click();
+const seeAllBtn = $('#seeAllGamesBtn');
+if (seeAllBtn) {
+  seeAllBtn.onclick = () => {
+    arcadeFilter = 'all';
+    arcadeSearchQuery = '';
+    const si = $('#arcadeSearchInput');
+    if (si) si.value = '';
+    renderArcadeFilters();
+    renderArcadeGrid();
+    openGames();
+  };
+}
 $('#homePlayNow').onclick = () => showView('localSetup');
 $('#homeAIBtn').onclick = () => showView('aiSetup');
 $('#homeDailyBtn').onclick = () => showView('daily');
@@ -1394,6 +1530,8 @@ if (bottomNavEl) {
     const btn = e.target.closest('.bnav-btn');
     if (!btn) return;
     const target = btn.dataset.nav;
+    if (target === 'games') { openGames(); return; }
+    if (target === 'menu') { goHome(); return; }
     if (target) showView(target);
   });
 }
@@ -1460,6 +1598,9 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     $('#resultsModal').hidden = true;
     $('#leaveModal').hidden = true;
+    const howTo = $('#howToModal');
+    if (howTo) howTo.hidden = true;
+    closeDrawer();
     return;
   }
   if (/^[1-8]$/.test(e.key)) {

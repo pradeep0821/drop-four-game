@@ -6,8 +6,8 @@
   "scope": "./",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
-  "background_color": "#f8f9fe",
-  "theme_color": "#6d4aff",
+  "background_color": "#12082e",
+  "theme_color": "#12082e",
   "orientation": "any",
   "categories": ["games", "entertainment"],
   "icons": [
