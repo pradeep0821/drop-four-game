@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#6d4aff">
+  <meta name="color-scheme" content="light dark">
   <title>Buildrivo Games – 5-in-1 Browser Game Hub</title>
   <meta name="description" content="Play Drop Four, Word Hunt, Ultimate Tic Tac Toe, Reflex Rush, and Memory Match Duel on Buildrivo Games — zero sign-up, offline-ready multiplayer.">
   <meta property="og:title" content="Buildrivo Games – 5-in-1 Browser Game Hub">
@@ -15,7 +16,7 @@
   <link rel="apple-touch-icon" href="./icons/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./css/styles.css">
   <script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
@@ -47,7 +48,7 @@
   <main>
     <div class="hero" id="heroHeader">
       <h1>Buildrivo <span class="arcade-badge">Games</span></h1>
-      <p class="sub">5-in-1 Multiplayer &amp; Daily Puzzle Hub — Drop Four, Word Hunt, Ultimate Tic Tac Toe, Reflex Rush &amp; Memory Match.</p>
+      <p class="sub">Five games, one hub. Play Drop Four, Word Hunt, Ultimate Tic Tac Toe, Reflex Rush and Memory Match with friends or solo.</p>
       <div class="hub-status-bar">
         <div class="hub-xp-wrap">
           <span class="hub-xp-label" id="hubLevelText">Lv 1 · Newcomer</span>
@@ -63,10 +64,12 @@
         <button class="mode-card featured" id="homePlayNow">
           <div class="mc-top">
             <span class="mc-icon">🎮</span>
-            <span class="mc-badge">Featured · 2–4 Players</span>
+            <span class="mc-badge">2–4 players</span>
           </div>
-          <span class="mc-title">Drop Four — Pass &amp; Play</span>
-          <span class="mc-desc">Jump into a classic 2–4 player match on one device in seconds.</span>
+          <span>
+            <span class="mc-title">Drop Four: Pass &amp; Play</span>
+            <span class="mc-desc">Jump into a classic match on one device in seconds.</span>
+          </span>
         </button>
 
         <button class="mode-card daily-card" id="homeDailyBtn">
@@ -74,17 +77,21 @@
             <span class="mc-icon">📅</span>
             <span class="mc-badge" id="homeDailyBadge">Today</span>
           </div>
-          <span class="mc-title">Daily Drop</span>
-          <span class="mc-desc" id="homeDailyDesc">Solve today's UTC puzzle &amp; grow your streak.</span>
+          <span>
+            <span class="mc-title">Daily Drop</span>
+            <span class="mc-desc" id="homeDailyDesc">Solve today's UTC puzzle and grow your streak.</span>
+          </span>
         </button>
 
         <button class="mode-card" id="homeAIBtn">
           <div class="mc-top">
             <span class="mc-icon">🤖</span>
-            <span class="mc-badge" style="background:var(--soft);color:var(--bd2)">Solo</span>
+            <span class="mc-badge soft">Solo</span>
           </div>
-          <span class="mc-title">Drop Four vs AI</span>
-          <span class="mc-desc">Easy, Medium, or Hard tactical opponents.</span>
+          <span>
+            <span class="mc-title">Drop Four vs AI</span>
+            <span class="mc-desc">Easy, Medium or Hard opponents.</span>
+          </span>
         </button>
 
         <button class="mode-card wide" id="homeFriendsBtn">
@@ -92,15 +99,17 @@
             <span class="mc-icon">🌐</span>
             <span class="mc-badge soft" id="homeOnlineBadge">Online</span>
           </div>
-          <span class="mc-title">Drop Four Online Rooms</span>
-          <span class="mc-desc">Create a private room or join with a 4-letter code or invite link.</span>
+          <span>
+            <span class="mc-title">Online Rooms</span>
+            <span class="mc-desc">Create a private room, or join with a 4-letter code or invite link.</span>
+          </span>
         </button>
       </div>
 
       <!-- DAILY CHALLENGES STRIP -->
       <div class="arcade-section" id="dailyChallengesSection">
         <div class="section-head">
-          <h2 class="section-title">Daily Challenges (UTC)</h2>
+          <h2 class="section-title">Daily challenges (UTC)</h2>
           <span class="timer-pill" id="dailyProgressBadge">0/4 Done</span>
         </div>
         <div class="daily-strip" id="dailyChallengesStrip"></div>
@@ -109,7 +118,7 @@
       <!-- RECENTLY PLAYED STRIP -->
       <div class="arcade-section" id="recentlyPlayedSection" hidden>
         <div class="section-head">
-          <h2 class="section-title">Recently Played</h2>
+          <h2 class="section-title">Recently played</h2>
         </div>
         <div class="recent-strip" id="recentlyPlayedStrip"></div>
       </div>
@@ -117,8 +126,8 @@
       <!-- UNIFIED ARCADE GAMES -->
       <div class="arcade-section" id="arcadeHubSection">
         <div class="section-head">
-          <h2 class="section-title">All Games</h2>
-          <button class="seg surprise-btn" id="surpriseMeBtn" type="button">🎲 Surprise Me</button>
+          <h2 class="section-title">All games</h2>
+          <button class="seg surprise-btn" id="surpriseMeBtn" type="button">🎲 Surprise me</button>
         </div>
         <div class="arcade-controls">
           <input id="arcadeSearchInput" class="arcade-search" type="search" placeholder="Search games…" aria-label="Search arcade games">
@@ -129,8 +138,8 @@
 
       <div class="quick-nav">
         <button class="seg" id="homeLeaderboardBtn">🏆 Leaderboard</button>
-        <button class="seg" id="homeProfileBtn">👤 Profile &amp; Stats</button>
-        <button class="seg" id="homeInstallBtn" hidden>📲 Install App</button>
+        <button class="seg" id="homeProfileBtn">👤 Profile &amp; stats</button>
+        <button class="seg" id="homeInstallBtn" hidden>📲 Install app</button>
       </div>
 
       <div class="themes" id="themes" role="group" aria-label="Board color theme"></div>
@@ -147,10 +156,10 @@
         <h2 class="card-title">Pass &amp; Play</h2>
         <button class="btn alt sm" data-back="menu">Back</button>
       </div>
-      <span class="lbl">Number of Players</span>
+      <span class="lbl">Number of players</span>
       <div class="row" id="localNpRow"></div>
-      <p class="note" style="margin-top:0;margin-bottom:16px">2 players use a classic 7×6 board. 3–4 players expand to an 8×7 arena.</p>
-      <button class="btn" id="startLocalBtn">Start Local Match</button>
+      <p class="note note-flush">2 players use a classic 7×6 board. 3–4 players expand to an 8×7 arena.</p>
+      <button class="btn" id="startLocalBtn">Start local match</button>
     </section>
 
     <!-- AI SETUP VIEW -->
@@ -159,22 +168,22 @@
         <h2 class="card-title">Practice vs AI</h2>
         <button class="btn alt sm" data-back="menu">Back</button>
       </div>
-      <span class="lbl">AI Difficulty</span>
+      <span class="lbl">AI difficulty</span>
       <div class="row" id="aiDiffRow"></div>
-      <span class="lbl">Total Players</span>
+      <span class="lbl">Total players</span>
       <div class="row" id="aiNpRow"></div>
-      <button class="btn" id="startAIBtn">Start AI Match</button>
+      <button class="btn" id="startAIBtn">Start AI match</button>
     </section>
 
     <!-- FRIENDS ONLINE SETUP VIEW -->
     <section class="card" id="view-friendsSetup" hidden aria-label="Online friends setup">
       <div class="card-header">
-        <h2 class="card-title">Play With Friends</h2>
+        <h2 class="card-title">Play with friends</h2>
         <button class="btn alt sm" data-back="menu">Back</button>
       </div>
-      <p class="note" style="margin-top:0;margin-bottom:14px">Create a private peer-to-peer room and share the invite link, or enter a 4-letter code.</p>
-      <button class="btn" id="createRoomBtn">Create Online Room</button>
-      <p class="note" style="text-align:center;margin:14px 0 6px">or join an existing room</p>
+      <p class="note note-flush">Create a private peer-to-peer room and share the invite link, or enter a 4-letter code.</p>
+      <button class="btn" id="createRoomBtn">Create online room</button>
+      <p class="note note-center">or join an existing room</p>
       <div class="join">
         <input id="roomCodeInput" maxlength="4" placeholder="CODE" aria-label="4-letter room code" autocomplete="off" autocapitalize="characters">
         <button class="btn alt" id="joinRoomBtn">Join</button>
@@ -184,18 +193,18 @@
     <!-- LOBBY VIEW -->
     <section class="card" id="view-lobby" hidden aria-label="Game lobby">
       <div class="card-header">
-        <h2 class="card-title" id="lobbyTitle">Room Lobby</h2>
+        <h2 class="card-title" id="lobbyTitle">Room lobby</h2>
         <button class="btn alt sm" id="lobbyLeaveBtn">Leave</button>
       </div>
       <div class="code" id="lobbyCode">····</div>
-      <div class="row" style="justify-content:center;margin-bottom:8px">
-        <button class="seg" id="copyInviteBtn">Copy Invite Link</button>
+      <div class="row row-center">
+        <button class="seg" id="copyInviteBtn">Copy invite link</button>
         <button class="seg" id="shareInviteBtn">Share</button>
       </div>
       <div class="lobby-slots" id="lobbySlots"></div>
-      <p class="note" id="lobbyStatus" style="text-align:center">Waiting for players…</p>
-      <button class="btn" id="lobbyStartBtn">Start Game</button>
-      <button class="btn alt" id="lobbyReadyBtn" hidden>Ready Up</button>
+      <p class="note note-center" id="lobbyStatus">Waiting for players…</p>
+      <button class="btn" id="lobbyStartBtn">Start game</button>
+      <button class="btn alt" id="lobbyReadyBtn" hidden>Ready up</button>
     </section>
 
     <!-- GAMEPLAY VIEW -->
@@ -210,7 +219,7 @@
       </div>
       <div class="board" id="board" role="grid" aria-label="Drop Four board"></div>
       <div class="tools">
-        <button class="btn" id="playAgainBtn">Play Again</button>
+        <button class="btn" id="playAgainBtn">Play again</button>
         <button class="btn alt" id="leaveGameBtn">Leave</button>
       </div>
       <p class="note" id="gameNote"></p>
@@ -230,17 +239,17 @@
         <span class="timer-pill" id="dailyMovesBadge">Moves left: 2</span>
         <span class="timer-pill" id="dailyStreakBadge">🔥 Streak: 0</span>
       </div>
-      <p class="msg" id="dailyMsg" style="font-size:1.05rem;margin-bottom:12px;text-align:center" role="status"></p>
-      <div style="display:flex;justify-content:center">
+      <p class="msg daily-msg" id="dailyMsg" role="status"></p>
+      <div class="center-flex">
         <div class="board" id="dailyBoard" role="grid" aria-label="Daily Drop puzzle board"></div>
       </div>
       <div class="tools">
         <button class="btn alt sm" id="dailyHintBtn">💡 Hint</button>
         <button class="btn alt sm" id="dailyResetBtn">↺ Reset</button>
-        <button class="btn sm" id="dailyShareBtn" hidden>📤 Share Result</button>
+        <button class="btn sm" id="dailyShareBtn" hidden>📤 Share result</button>
       </div>
-      <div style="margin-top:20px">
-        <span class="lbl">Recent UTC Completions</span>
+      <div style="margin-top:22px">
+        <span class="lbl">Recent UTC completions</span>
         <div class="calendar-grid" id="dailyCalendar"></div>
       </div>
     </section>
@@ -251,12 +260,12 @@
         <h2 class="card-title">Leaderboard</h2>
         <button class="btn alt sm" data-back="menu">Home</button>
       </div>
-      <p class="note" style="margin-top:0;margin-bottom:12px">Local &amp; Friends rankings stored on this device.</p>
+      <p class="note note-flush">Local &amp; friends rankings stored on this device.</p>
       <div id="leaderboardList"></div>
-      <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
-      <span class="lbl">Add a Friend (Code or Name)</span>
+      <hr class="divider">
+      <span class="lbl">Add a friend (code or name)</span>
       <div class="join">
-        <input id="friendInput" class="text-input" maxlength="24" placeholder="Friend name or ID" aria-label="Friend name or ID" style="letter-spacing:normal;text-transform:none;text-align:left">
+        <input id="friendInput" class="text-input input-plain" maxlength="24" placeholder="Friend name or ID" aria-label="Friend name or ID">
         <button class="btn alt" id="addFriendBtn">Add</button>
       </div>
     </section>
@@ -264,37 +273,37 @@
     <!-- PROFILE VIEW -->
     <section class="card" id="view-profile" hidden aria-label="Player profile">
       <div class="card-header">
-        <h2 class="card-title">Player Profile</h2>
+        <h2 class="card-title">Player profile</h2>
         <button class="btn alt sm" data-back="menu">Home</button>
       </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+      <div class="prof-head">
         <div>
-          <strong id="profLevelTitle">Newcomer</strong>
+          <strong id="profLevelTitle" style="font-weight:600">Newcomer</strong>
           <span class="note" id="profIdText" style="margin-left:8px"></span>
         </div>
         <span class="timer-pill" id="profXpText">0 / 100 XP</span>
       </div>
       <div class="xp-bar"><div class="xp-fill" id="profXpFill" style="width:0%"></div></div>
 
-      <span class="lbl" style="margin-top:14px">Display Name</span>
-      <div class="join" style="margin-top:0;margin-bottom:12px">
-        <input id="profNameInput" class="text-input" maxlength="20" placeholder="Your name" style="letter-spacing:normal;text-transform:none;text-align:left">
+      <span class="lbl" style="margin-top:16px">Display name</span>
+      <div class="join" style="margin-top:0;margin-bottom:14px">
+        <input id="profNameInput" class="text-input input-plain" maxlength="20" placeholder="Your name">
         <button class="btn alt" id="saveProfileBtn">Save</button>
       </div>
 
       <span class="lbl">Avatar</span>
       <div class="avatar-grid" id="avatarGrid"></div>
 
-      <span class="lbl">Drop Four Statistics</span>
+      <span class="lbl">Drop Four statistics</span>
       <div class="stat-grid" id="statsGrid"></div>
 
-      <span class="lbl">Arcade Games</span>
-      <div class="stat-grid" id="arcadeStatsGrid" style="grid-template-columns:1fr 1fr"></div>
+      <span class="lbl">Arcade games</span>
+      <div class="stat-grid cols-2" id="arcadeStatsGrid"></div>
 
       <span class="lbl">Achievements</span>
       <div class="ach-list" id="achList"></div>
 
-      <span class="lbl" style="margin-top:16px">Recent Matches</span>
+      <span class="lbl" style="margin-top:18px">Recent matches</span>
       <div id="matchHistoryList"></div>
     </section>
 
@@ -305,23 +314,23 @@
         <button class="btn alt sm" data-back="menu">Home</button>
       </div>
       <div class="toggle-row">
-        <label for="sfxVolRange">Sound Effects Volume</label>
+        <label for="sfxVolRange">Sound effects volume</label>
         <input id="sfxVolRange" type="range" min="0" max="1" step="0.05">
       </div>
       <div class="toggle-row">
-        <label for="musVolRange">Music Volume</label>
+        <label for="musVolRange">Music volume</label>
         <input id="musVolRange" type="range" min="0" max="1" step="0.05">
       </div>
       <div class="toggle-row">
-        <label for="hapticsToggle">Vibration / Haptics</label>
+        <label for="hapticsToggle">Vibration / haptics</label>
         <input id="hapticsToggle" type="checkbox">
       </div>
       <div class="toggle-row">
-        <label for="timerSelect">Turn Timer</label>
+        <label for="timerSelect">Turn timer</label>
         <select id="timerSelect" class="seg">
           <option value="0">Off</option>
           <option value="15">15s</option>
-          <option value="30" selected>30s (Default)</option>
+          <option value="30" selected>30s (default)</option>
           <option value="60">60s</option>
         </select>
       </div>
@@ -334,19 +343,19 @@
         </select>
       </div>
       <div class="toggle-row">
-        <label for="reducedMotionToggle">Reduced Motion</label>
+        <label for="reducedMotionToggle">Reduced motion</label>
         <input id="reducedMotionToggle" type="checkbox">
       </div>
       <div class="toggle-row">
-        <label for="analyticsToggle">Local Usage Insights (Opt-in)</label>
+        <label for="analyticsToggle">Local usage insights (opt-in)</label>
         <input id="analyticsToggle" type="checkbox">
       </div>
-      <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
-        <button class="btn alt sm" id="exportDataBtn">Export My Data</button>
-        <button class="btn danger sm" id="deleteDataBtn">Delete All Data</button>
+      <div class="settings-actions">
+        <button class="btn alt sm" id="exportDataBtn">Export my data</button>
+        <button class="btn danger sm" id="deleteDataBtn">Delete all data</button>
       </div>
-      <p class="note" style="margin-top:16px">
-        <a href="./privacy.html">Privacy Policy</a> · <a href="./terms.html">Terms of Service</a>
+      <p class="note" style="margin-top:18px">
+        <a href="./privacy.html">Privacy policy</a> · <a href="./terms.html">Terms of service</a>
       </p>
     </section>
   </main>
@@ -354,26 +363,26 @@
   <!-- RESULTS MODAL -->
   <div class="modal-backdrop" id="resultsModal" hidden role="dialog" aria-modal="true" aria-labelledby="resTitle">
     <div class="modal-card">
-      <h2 class="card-title" id="resTitle" style="text-align:center;margin-bottom:6px">Match Complete!</h2>
-      <p class="note" id="resSubtitle" style="text-align:center;margin-top:0;margin-bottom:14px"></p>
-      <div class="stat-grid" id="resStatsGrid" style="grid-template-columns:repeat(3,1fr)"></div>
+      <h2 class="card-title note-center" id="resTitle" style="margin-bottom:6px">Match complete</h2>
+      <p class="note note-center" id="resSubtitle" style="margin-top:0;margin-bottom:14px"></p>
+      <div class="stat-grid cols-3" id="resStatsGrid"></div>
       <div id="resRewardsBox" style="margin:12px 0"></div>
-      <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
-        <button class="btn" id="resPlayAgainBtn">Play Again</button>
-        <button class="btn alt" id="resShareBtn">Share Results</button>
-        <button class="btn alt" id="resHomeBtn">Return Home</button>
+      <div class="modal-stack">
+        <button class="btn" id="resPlayAgainBtn">Play again</button>
+        <button class="btn alt" id="resShareBtn">Share results</button>
+        <button class="btn alt" id="resHomeBtn">Return home</button>
       </div>
     </div>
   </div>
 
   <!-- LEAVE CONFIRMATION MODAL -->
   <div class="modal-backdrop" id="leaveModal" hidden role="dialog" aria-modal="true" aria-labelledby="leaveTitle">
-    <div class="modal-card" style="max-width:340px;text-align:center">
-      <h2 class="card-title" id="leaveTitle" style="margin-bottom:8px">Leave Match?</h2>
-      <p class="note" style="margin-top:0;margin-bottom:16px">Your current match progress will end.</p>
-      <div style="display:flex;gap:10px">
-        <button class="btn alt" id="cancelLeaveBtn">Stay</button>
-        <button class="btn danger" id="confirmLeaveBtn">Leave</button>
+    <div class="modal-card modal-narrow">
+      <h2 class="card-title" id="leaveTitle">Leave match?</h2>
+      <p class="note">Your current match progress will end.</p>
+      <div class="modal-row">
+        <button class="btn alt" id="cancelLeaveBtn" style="margin-top:0">Stay</button>
+        <button class="btn danger" id="confirmLeaveBtn" style="margin-top:0">Leave</button>
       </div>
     </div>
   </div>
@@ -382,7 +391,7 @@
   <div class="modal-backdrop" id="joinLoader" hidden role="status" aria-live="polite" aria-label="Connecting to room">
     <div class="loader-card">
       <div class="loader-spinner" aria-hidden="true"></div>
-      <p class="loader-title" style="font-weight:700;font-size:1.15rem;margin-bottom:6px">Connecting…</p>
+      <p class="loader-title">Connecting…</p>
       <p class="note" id="joinLoaderText" style="margin-top:0">Please wait while we connect you to the room.</p>
       <button class="btn alt sm" id="cancelJoinBtn" style="margin-top:14px">Cancel</button>
     </div>
