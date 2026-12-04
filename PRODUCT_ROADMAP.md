@@ -1,11 +1,11 @@
 # Drop Four Arcade — Product Roadmap
 
-## Current Release (v3.0 — Frontend-Only Multi-Game Arcade PWA)
-- **5 Playable Games**: Drop Four, Word Hunt, Ultimate Tic Tac Toe, Reflex Rush, and Memory Match Duel.
-- **Unified Arcade Hub**: Featured game, UTC Daily Challenges strip, Recently Played strip, category filters, and search.
-- **Shared Local Progression**: Unified XP, levels, 14 achievements, per-game stats, and UTC daily streaks persisted in `localStorage`.
-- **Offline-First PWA**: Service worker caching (`drop-four-v4`) for all 5 games and their daily puzzles.
-- **Zero-Backend Online Play**: PeerJS WebRTC rooms for Drop Four, Ultimate Tic Tac Toe, and Memory Match Duel.
+## Current Release (v4.0 — Frontend-Only 7-in-1 Arcade PWA)
+- **7 Playable Games**: Drop Four, Word Hunt, Ultimate Tic Tac Toe, Reflex Rush, Memory Match Duel, Drift Dash, and Pocket Brawlers.
+- **Unified Arcade Hub**: Featured game, UTC Daily Challenges strip, Recently Played strip, category filters, search, sticky mobile bottom nav, and Dark/Light/System theme mode.
+- **Shared Local Progression**: Unified XP, levels, achievements (`drift_champion`, `brawler_ko`, `brawler_daily`, etc.), per-game stats, and UTC daily streaks persisted in `localStorage`.
+- **Offline-First PWA**: Service worker caching (`buildrivo-games-v8`) for all 7 games and their daily puzzles.
+- **Zero-Backend Online Play**: PeerJS WebRTC rooms for Drop Four, Ultimate Tic Tac Toe, Memory Match Duel, Drift Dash, and Pocket Brawlers (8-frame rollback Beta).
 
 ## Future Phases Requiring Backend Infrastructure
 (See [BACKEND_PLAN.md](./BACKEND_PLAN.md) for technical architecture)

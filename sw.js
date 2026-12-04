@@ -3,8 +3,8 @@
  * Supports offline local gameplay, Daily Drop, and AI matches.
  */
 
-const CACHE_VERSION = 'buildrivo-games-v6';
-const RUNTIME_CACHE = 'buildrivo-games-runtime-v6';
+const CACHE_VERSION = 'buildrivo-games-v8';
+const RUNTIME_CACHE = 'buildrivo-games-runtime-v8';
 
 const CORE_ASSETS = [
   './',
@@ -28,6 +28,27 @@ const CORE_ASSETS = [
   './js/games/reflex-rush/index.js',
   './js/games/memory-match/engine.js',
   './js/games/memory-match/index.js',
+  './js/games/drift-dash/engine.js',
+  './js/games/drift-dash/tracks.js',
+  './js/games/drift-dash/renderer.js',
+  './js/games/drift-dash/net.js',
+  './js/games/drift-dash/index.js',
+  './js/games/pocket-brawlers/config.js',
+  './js/games/pocket-brawlers/characters/roster.js',
+  './js/games/pocket-brawlers/engine/framedata.js',
+  './js/games/pocket-brawlers/engine/input.js',
+  './js/games/pocket-brawlers/engine/hitboxes.js',
+  './js/games/pocket-brawlers/engine/simulation.js',
+  './js/games/pocket-brawlers/arenas/arenas.js',
+  './js/games/pocket-brawlers/ui/renderer.js',
+  './js/games/pocket-brawlers/ui/audio-fx.js',
+  './js/games/pocket-brawlers/ui/results-card.js',
+  './js/games/pocket-brawlers/modes/ai.js',
+  './js/games/pocket-brawlers/modes/training.js',
+  './js/games/pocket-brawlers/modes/daily.js',
+  './js/games/pocket-brawlers/network/transport.js',
+  './js/games/pocket-brawlers/network/rollback.js',
+  './js/games/pocket-brawlers/index.js',
   './manifest.json',
   './icons/icon.svg',
   './icons/icon-maskable.svg',

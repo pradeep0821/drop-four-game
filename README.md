@@ -1,6 +1,6 @@
-# Buildrivo Games – 5-in-1 Browser Game Hub
+# Buildrivo Games – 7-in-1 Browser Game Hub
 
-A polished, zero-backend, installable Progressive Web App (PWA) featuring **Drop Four** alongside four integrated arcade games sharing one unified progression, audio, FX, and offline system.
+A polished, zero-backend, installable Progressive Web App (PWA) featuring **Drop Four** alongside six integrated arcade games sharing one unified progression, audio, FX, and offline system.
 
 ## Included Games
 1. **Drop Four** (`index.html`, `js/engine.js`, `js/ai.js`, `js/daily.js`, `js/network.js`):
@@ -13,6 +13,10 @@ A polished, zero-backend, installable Progressive Web App (PWA) featuring **Drop
    - 5-round millisecond reaction-speed test with false-start & tab-backgrounding detection (Practice, Daily UTC, 2P Pass-and-Play Duel).
 5. **Memory Match Duel** (`js/games/memory-match/`):
    - Card-matching across 5 themes and 3 difficulties (Solo, Daily UTC, 2P Local Duel, Host-Authoritative PeerJS Online Duel where hidden cards are never sent to guests).
+6. **Drift Dash** (`js/games/drift-dash/`):
+   - Top-down 2D arcade racing across 3 original tracks (Quick Race vs AI, Time Trial + Ghost Car, 2–4P PeerJS Online Rooms).
+7. **Pocket Brawlers** (`js/games/pocket-brawlers/`):
+   - 1v1 competitive 2D fighting game with 4 original fighters (**Volt**, **Bront**, **Nyx**, **Sola**), 3 arenas, deterministic 60Hz combat simulation, combos/specials/ultimates, AI & Arcade Ladder, Training Dojo, Daily Duel (UTC), deterministic replays, shareable result cards, and PeerJS rollback PvP (Beta).
 
 ## How Games Are Registered
 All arcade games are registered in `js/arcadeRegistry.js` (`ARCADE_GAMES`). Each new game module under `js/games/<game-id>/index.js` exports:

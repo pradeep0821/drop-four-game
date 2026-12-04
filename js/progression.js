@@ -102,6 +102,24 @@ export const ACHIEVEMENTS = Object.freeze([
     title: 'Memory Master',
     description: 'Complete a Memory Match Duel game',
     icon: '🃏'
+  },
+  {
+    id: 'drift_champion',
+    title: 'Drift Champion',
+    description: 'Win a Drift Dash race',
+    icon: '🏎️'
+  },
+  {
+    id: 'brawler_ko',
+    title: 'First KO',
+    description: 'Win a Pocket Brawlers match',
+    icon: '🥊'
+  },
+  {
+    id: 'brawler_daily',
+    title: 'Daily Duelist',
+    description: 'Complete a Pocket Brawlers Daily Duel',
+    icon: '⚔️'
   }
 ]);
 
@@ -471,9 +489,12 @@ export function recordArcadeResult({
     unlockAchievement(progression, 'reflex_lightning', newAchievements);
   }
   if (gameId === 'memory-match' && result === 'win') unlockAchievement(progression, 'memory_master', newAchievements);
+  if (gameId === 'drift-dash' && result === 'win') unlockAchievement(progression, 'drift_champion', newAchievements);
+  if (gameId === 'pocket-brawlers' && result === 'win') unlockAchievement(progression, 'brawler_ko', newAchievements);
+  if (gameId === 'pocket-brawlers' && dailyDateStr) unlockAchievement(progression, 'brawler_daily', newAchievements);
 
   // Check Arcade Explorer (played >= 3 distinct games)
-  const distinctGames = ['word-hunt', 'ultimate-tic-tac-toe', 'reflex-rush', 'memory-match']
+  const distinctGames = ['word-hunt', 'ultimate-tic-tac-toe', 'reflex-rush', 'memory-match', 'drift-dash', 'pocket-brawlers']
     .filter((id) => getArcadeStats(id).gamesPlayed > 0).length + (getStats().totalGames > 0 ? 1 : 0);
   if (distinctGames >= 3) unlockAchievement(progression, 'arcade_explorer', newAchievements);
 

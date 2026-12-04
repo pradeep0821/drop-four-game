@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.0.0] - 2026-12-04
+### Added
+- **Pocket Brawlers** (`js/games/pocket-brawlers/`):
+  - Deterministic 60Hz 1v1 fighting engine (`step`, `createSnapshot`, `restoreSnapshot`, `hashState`, `replayMatch`), 8-move frame data, hurtbox/hitbox collision, combo scaling, cancels, throws, armor, counters, and projectiles.
+  - 4 original articulated Canvas 2D fighters (**Volt**, **Bront**, **Nyx**, **Sola**) and 3 parallax arenas (**Neon Rooftop**, **Sunken Temple**, **Iron Foundry**).
+  - Modes: Quick Versus (Easy/Medium/Hard AI), Local 2P, 4-match Arcade Ladder, Training Dojo (7-step interactive tutorial, hitbox overlay, frame data, input history), UTC Daily Duel, and Online Friend Battle (PeerJS + bounded 8-frame rollback, Beta).
+  - Viral & retention tools: KO slow-mo, deterministic replay viewer/export, shareable Canvas PNG Result Card, and WebM highlight clip capture where supported.
+  - Documentation & Verification: Added `POCKET_BRAWLERS_GDD.md`, `POCKET_BRAWLERS_TECHNICAL_PLAN.md`, `POCKET_BRAWLERS_TEST_REPORT.md`, and `tests/pocket-brawlers.test.mjs`.
+- **Drift Dash** (`js/games/drift-dash/`):
+  - Top-down 2D arcade racing across 3 tracks (Sunset Circuit, Neon Speedway, Jungle Run) with Quick Race, Time Trial + Ghost Car, and 2–4P PeerJS Online Rooms (`tests/drift-dash.test.mjs`).
+- **PWA & Hub Upgrades**: Sticky thumb-zone bottom nav, above-the-fold XP & daily quest progress, Dark/Light/System theme mode, and network-first service worker (`buildrivo-games-v8`).
+
 ## [3.0.0] - 2026-12-03
 ### Added
 - **Unified Arcade Hub** (`js/arcadeRegistry.js`, `index.html`, `css/styles.css`, `js/app.js`):

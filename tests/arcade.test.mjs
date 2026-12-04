@@ -144,7 +144,7 @@ test('Memory Match Duel strips hidden symbols in getPublicState and handles matc
 });
 
 test('Arcade Registry & Shared Progression integration', () => {
-  assert.equal(ARCADE_GAMES.length, 5);
+  assert.equal(ARCADE_GAMES.length, 7);
   deleteAllData();
 
   const res = recordArcadeResult({

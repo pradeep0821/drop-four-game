@@ -406,6 +406,8 @@ function renderArcadeGrid() {
     'ultimate-tic-tac-toe': { badge: '2–4', solo: false, meta: 'Strategy · Multiplayer', tone: 'blue' },
     'reflex-rush': { badge: 'Solo', solo: true, meta: 'Arcade · Challenge', tone: 'orange' },
     'memory-match': { badge: '2P', solo: false, meta: 'Puzzle · Multiplayer', tone: 'gold' },
+    'drift-dash': { badge: '2–4', solo: false, meta: 'Racing · Multiplayer', tone: 'orange' },
+    'pocket-brawlers': { badge: '1v1', solo: false, meta: 'Fighter · Multiplayer', tone: 'purple' },
   };
 
   grid.innerHTML = '';
@@ -1704,6 +1706,10 @@ if (params.get('uttt')) {
   launchArcadeGame('ultimate-tic-tac-toe', { joinCode: params.get('uttt') });
 } else if (params.get('mem')) {
   launchArcadeGame('memory-match', { joinCode: params.get('mem') });
+} else if (params.get('drift')) {
+  launchArcadeGame('drift-dash', { joinCode: params.get('drift') });
+} else if (params.get('pb')) {
+  launchArcadeGame('pocket-brawlers', { joinCode: params.get('pb') });
 } else if (/^#[A-Z]{4}$/i.test(location.hash)) {
   joinByCode(location.hash.slice(1));
 } else if (location.hash.startsWith('#/')) {
