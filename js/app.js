@@ -233,7 +233,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
   $('#homeInstallBtn').hidden = false;
   const isBrowserTab = !window.matchMedia('(display-mode: standalone)').matches
     && !window.matchMedia('(display-mode: fullscreen)').matches;
-  if (isBrowserTab && !sessionStorage.getItem('installPromptDismissed')) {
+  if (isBrowserTab) {
     $('#installModal').hidden = false;
   }
 });
@@ -250,7 +250,6 @@ async function promptInstall() {
 
 function dismissInstallPrompt() {
   $('#installModal').hidden = true;
-  sessionStorage.setItem('installPromptDismissed', '1');
 }
 
 $('#homeInstallBtn').onclick = promptInstall;
