@@ -231,15 +231,33 @@ window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredInstallPrompt = e;
   $('#homeInstallBtn').hidden = false;
+  const isDesktopChrome = /Chrome/.test(navigator.userAgent)
+    && !/Edg|OPR|Brave|CriOS|Android|Mobile/.test(navigator.userAgent)
+    && !window.matchMedia('(display-mode: standalone)').matches;
+  if (isDesktopChrome && !sessionStorage.getItem('installPromptDismissed')) {
+    $('#installModal').hidden = false;
+  }
 });
 
-$('#homeInstallBtn').onclick = async () => {
+async function promptInstall() {
   if (!deferredInstallPrompt) return;
-  deferredInstallPrompt.prompt();
-  await deferredInstallPrompt.userChoice;
+  const promptEvent = deferredInstallPrompt;
   deferredInstallPrompt = null;
   $('#homeInstallBtn').hidden = true;
-};
+  $('#installModal').hidden = true;
+  await promptEvent.prompt();
+  await promptEvent.userChoice;
+}
+
+function dismissInstallPrompt() {
+  $('#installModal').hidden = true;
+  sessionStorage.setItem('installPromptDismissed', '1');
+}
+
+$('#homeInstallBtn').onclick = promptInstall;
+$('#installConfirmBtn').onclick = promptInstall;
+$('#installCloseBtn').onclick = dismissInstallPrompt;
+$('#installDismissBtn').onclick = dismissInstallPrompt;
 
 /* =========================================
    AUDIO & INTERACTION UNLOCK
