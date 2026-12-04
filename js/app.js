@@ -28,6 +28,7 @@ import {
 import { ACHIEVEMENTS, getLevelInfo, recordMatchOutcome, recordDailyOutcome, recordArcadeResult } from './progression.js';
 import { createNetworkManager } from './network.js';
 import { ARCADE_GAMES } from './arcadeRegistry.js';
+import { mountGameChat } from './gameChat.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
@@ -58,6 +59,7 @@ let barSig = '';
 let pendingOnlineAck = false;
 let deferredInstallPrompt = null;
 let activeArcadeHandle = null;
+let activeGameChat = null;
 let arcadeFilter = 'all';
 let arcadeSearchQuery = '';
 
@@ -99,7 +101,15 @@ function showView(name, { replace = false } = {}) {
   const focusOnline = name === 'friendsSetup';
   if (focusOnline) name = 'localSetup';
   const prevView = currentView;
+  if (activeGameChat && prevView !== name) {
+    activeGameChat.destroy();
+    activeGameChat = null;
+  }
   currentView = name;
+  if (activeGameChat && name !== 'game' && name !== 'arcadeStage' && name !== 'daily') {
+    activeGameChat.destroy();
+    activeGameChat = null;
+  }
   for (const v of VIEWS) {
     const el = $(`#view-${v}`);
     if (el) el.hidden = v !== name;
@@ -462,6 +472,7 @@ function renderHomeLeaderboard() {
 }
 
 function destroyActiveArcadeGame() {
+  if (activeGameChat) { activeGameChat.destroy(); activeGameChat = null; }
   if (activeArcadeHandle && typeof activeArcadeHandle.destroy === 'function') {
     try { activeArcadeHandle.destroy(); } catch {}
   }
@@ -522,6 +533,9 @@ async function launchArcadeGame(gameId, options = {}) {
       getPeerClass: () => (typeof window.Peer !== 'undefined' ? window.Peer : null),
       initialMode: options.initialMode || null,
       joinCode: options.joinCode || null,
+    });
+    activeGameChat = mountGameChat($('#arcadeGameChat'), gameId, getProfile().name, {
+      onSend: (message) => window.dispatchEvent(new CustomEvent('gamechat:send', { detail: { gameId, message } })),
     });
   } catch (err) {
     console.error('Failed to load arcade game:', gameId, err);
@@ -806,6 +820,9 @@ function getSeatLabel(seat) {
 
 function renderGame() {
   if (!S) return;
+  if (!activeGameChat) activeGameChat = mountGameChat($('#dropFourGameChat'), 'drop-four', getProfile().name, {
+    onSend: (message) => { if (gameMode === 'online') network.sendChat(message); },
+  });
   if (boardKey !== `${S.cols}x${S.rows}`) buildGameBoard(S);
 
   let moved = S.mv > prevMv;
@@ -1163,6 +1180,9 @@ const network = createNetworkManager({
     if (currentView !== 'game') showView('game');
     renderGame();
   },
+  onChat(message) {
+    window.dispatchEvent(new CustomEvent('dropfour:chat', { detail: message }));
+  },
   onConnectionState(status) {
     const pill = $('#connPill');
     pill.textContent = status === 'connected' ? '🟢 Connected' : status === 'slow' ? '🟡 Slow' : '🔴 Disconnected';
@@ -1254,6 +1274,7 @@ $('#shareInviteBtn').onclick = () => {
    DAILY DROP
    ========================================= */
 function initDailyView() {
+  if (!activeGameChat) activeGameChat = mountGameChat($('#dailyGameChat'), 'drop-four-daily', getProfile().name);
   const today = getUTCDateString();
   dailyPuzzle = getDailyPuzzle(today);
   const hist = getDailyHistory();

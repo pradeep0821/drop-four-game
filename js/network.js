@@ -145,6 +145,7 @@ export function createNetworkManager(callbacks = {}) {
     onGameState: typeof callbacks.onGameState === 'function' ? callbacks.onGameState : () => {},
     onError: typeof callbacks.onError === 'function' ? callbacks.onError : () => {},
     onToast: typeof callbacks.onToast === 'function' ? callbacks.onToast : () => {},
+    onChat: typeof callbacks.onChat === 'function' ? callbacks.onChat : () => {},
     onConnectionState: typeof callbacks.onConnectionState === 'function' ? callbacks.onConnectionState : () => {},
     onLeft: typeof callbacks.onLeft === 'function' ? callbacks.onLeft : () => {}
   };
@@ -509,6 +510,22 @@ export function createNetworkManager(callbacks = {}) {
 
         if (msg.t === 'pong') return;
 
+        if (msg.t === 'chat' && msg.message && typeof msg.message.text === 'string') {
+          const message = {
+            gameId: 'drop-four',
+            id: String(msg.message.id || '').slice(0, 64),
+            name: c._meta.name,
+            text: msg.message.text.slice(0, 160),
+            at: Number(msg.message.at) || Date.now()
+          };
+          if (!message.id || !message.text.trim()) return;
+          cb.onChat(message);
+          for (const target of conns) {
+            if (target.open) { try { target.send({ t: 'chat', message }); } catch {} }
+          }
+          return;
+        }
+
         if (msg.t === 'hello') {
           c._meta.name = sanitizeName(msg.name, `Player ${c._meta.seat + 1}`);
           c._meta.avatar = sanitizeAvatar(msg.avatar, '🔵');
@@ -666,6 +683,18 @@ export function createNetworkManager(callbacks = {}) {
 
         if (msg.t === 'ping') {
           try { conn.send({ t: 'pong', ts: msg.ts }); } catch {}
+          return;
+        }
+
+        if (msg.t === 'chat' && msg.message && typeof msg.message.text === 'string') {
+          const message = {
+            gameId: 'drop-four',
+            id: String(msg.message.id || '').slice(0, 64),
+            name: String(msg.message.name || 'Player').slice(0, 24),
+            text: msg.message.text.slice(0, 160),
+            at: Number(msg.message.at) || Date.now()
+          };
+          if (message.id && message.text.trim()) cb.onChat(message);
           return;
         }
 
@@ -886,6 +915,27 @@ export function createNetworkManager(callbacks = {}) {
     }
   }
 
+  function sendChat(message) {
+    if (destroyed || !message || typeof message.text !== 'string') return false;
+    const payload = {
+      id: String(message.id || '').slice(0, 64),
+      name: sanitizeName(message.name, 'Player'),
+      text: message.text.slice(0, 160),
+      at: Number(message.at) || Date.now()
+    };
+    if (!payload.id || !payload.text.trim()) return false;
+    if (isHost) {
+      let delivered = false;
+      for (const c of conns) {
+        if (!c.open) continue;
+        try { c.send({ t: 'chat', message: payload }); delivered = true; } catch {}
+      }
+      return delivered;
+    }
+    if (!hostConn || !hostConn.open) return false;
+    try { hostConn.send({ t: 'chat', message: payload }); return true; } catch { return false; }
+  }
+
   /**
    * Cleanly leaves the current room without reloading the page.
    */
@@ -937,6 +987,7 @@ export function createNetworkManager(callbacks = {}) {
     kickGuest,
     requestRematch,
     sendMove,
+    sendChat,
     destroy,
     getState: () => ({
       isHost,

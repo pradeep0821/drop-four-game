@@ -962,6 +962,40 @@ select.seg { appearance: auto; padding: 8px 12px; color: var(--ink); }
 }
 .timer-pill.urgent { background: rgba(255, 93, 115, 0.16); color: var(--err); }
 
+/* Shared chat stays beside the board on desktop and slides in on mobile. */
+#arcadeGameChat, #dropFourGameChat, #dailyGameChat { position: fixed; z-index: 40; right: 16px; top: 50%; width: 290px; transform: translateY(-50%); }
+.game-chat { padding: 14px; text-align: left; border-radius: var(--r-md); background: var(--card); box-shadow: 0 16px 48px rgba(0,0,0,.25), inset 0 0 0 1px var(--line); }
+.game-chat:not(.is-open) .game-chat-content { display: none; }
+.game-chat-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.game-chat-head h3 { margin: 0; font-size: 1rem; }
+.game-chat-head p { margin: 3px 0 0; color: var(--mute); font-size: .75rem; }
+.game-chat-content-head { display: flex; align-items: center; justify-content: space-between; margin: -2px 0 8px; color: var(--mute); font-size: .78rem; font-weight: 700; }
+.game-chat-close { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--surface-low); color: var(--ink); font: inherit; font-size: 1.5rem; line-height: 1; cursor: pointer; transition: transform .18s ease, background .18s ease; }
+.game-chat-close:hover { transform: rotate(90deg); background: var(--soft); }
+.game-chat-toggle { display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; color: var(--bd2); font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; padding: 7px; }
+.game-chat-dot { width: 9px; height: 9px; border-radius: 50%; background: #8490a3; box-shadow: 0 0 0 2px var(--card); }
+.game-chat-dot.is-active { background: #27c779; }
+.game-chat-dot.has-unread { background: #ff4d6d; animation: chat-dot-pulse 1.3s ease-in-out infinite; }
+@keyframes chat-dot-pulse { 50% { box-shadow: 0 0 0 5px rgba(255,77,109,.17); } }
+.game-chat-messages { list-style: none; padding: 0; margin: 0 0 10px; max-height: min(42vh, 340px); overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.game-chat-item { display: flex; align-items: baseline; gap: 8px; padding: 7px 9px; border-radius: 10px; background: var(--surface-low); overflow-wrap: anywhere; font-size: .84rem; }
+.game-chat-item strong { flex: 0 0 auto; }
+.game-chat-form { display: flex; gap: 8px; }
+.game-chat-form input { flex: 1; min-width: 0; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-low); color: var(--text); font: inherit; }
+.game-chat-form input:focus { outline: 2px solid var(--bd2); outline-offset: 1px; }
+@media (max-width: 700px) {
+  #arcadeGameChat, #dropFourGameChat, #dailyGameChat { top: auto; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); width: min(340px, calc(100vw - 24px)); transform: none; }
+  .game-chat { padding: 0; background: transparent; box-shadow: none; }
+  .game-chat.is-open { padding: 12px; background: var(--card); box-shadow: 0 16px 48px rgba(0,0,0,.3), inset 0 0 0 1px var(--line); }
+  .game-chat-title { display: none; }
+  .game-chat-head { justify-content: flex-end; }
+  .game-chat-toggle { min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--card); box-shadow: 0 8px 28px rgba(0,0,0,.3), inset 0 0 0 1px var(--line); }
+  .game-chat.is-open .game-chat-toggle { background: var(--surface-low); }
+  .game-chat-content { display: block !important; position: absolute; right: 0; bottom: 54px; width: 100%; box-sizing: border-box; padding: 12px; border-radius: var(--r-md); background: var(--card); box-shadow: 0 16px 48px rgba(0,0,0,.3), inset 0 0 0 1px var(--line); opacity: 0; visibility: hidden; transform: translateX(24px); transition: opacity .24s ease, transform .28s cubic-bezier(.2,.8,.2,1), visibility .28s; }
+  .game-chat.is-open .game-chat-content { opacity: 1; visibility: visible; transform: translateX(0); }
+  .game-chat-messages { max-height: min(36vh, 270px); }
+}
+
 .board {
   display: inline-flex; gap: 6px; padding: 12px;
   background: var(--bd);

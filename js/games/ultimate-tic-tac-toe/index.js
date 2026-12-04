@@ -632,6 +632,13 @@ export function mount(container, ctx = {}) {
     };
   }
 
+  function onGameChatSend(event) {
+    if (event.detail?.gameId === 'ultimate-tic-tac-toe' && mode === 'online') {
+      sendNet({ type: 'chat', message: event.detail.message });
+    }
+  }
+  window.addEventListener('gamechat:send', onGameChatSend);
+
   function sendNet(payload) {
     if (conn && conn.open) {
       try {
@@ -786,6 +793,10 @@ export function mount(container, ctx = {}) {
 
     conn.on('data', (msg) => {
       if (destroyed || !msg || typeof msg !== 'object') return;
+      if (msg.type === 'chat' && msg.message && typeof msg.message.text === 'string') {
+        window.dispatchEvent(new CustomEvent('dropfour:chat', { detail: { gameId: 'ultimate-tic-tac-toe', ...msg.message } }));
+        return;
+      }
       if (role === 'host') {
         if (msg.type === 'move') {
           if (game.turn === 'O' && game.winner === null) {
@@ -1241,6 +1252,7 @@ export function mount(container, ctx = {}) {
   return {
     destroy() {
       destroyed = true;
+      window.removeEventListener('gamechat:send', onGameChatSend);
       document.removeEventListener('visibilitychange', onVisibilityReconnect);
       clearAllTimers();
       cleanupNetwork();
