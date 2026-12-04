@@ -231,15 +231,31 @@ window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredInstallPrompt = e;
   $('#homeInstallBtn').hidden = false;
+  const isBrowserTab = !window.matchMedia('(display-mode: standalone)').matches
+    && !window.matchMedia('(display-mode: fullscreen)').matches;
+  if (isBrowserTab) {
+    $('#installModal').hidden = false;
+  }
 });
 
-$('#homeInstallBtn').onclick = async () => {
+async function promptInstall() {
   if (!deferredInstallPrompt) return;
-  deferredInstallPrompt.prompt();
-  await deferredInstallPrompt.userChoice;
+  const promptEvent = deferredInstallPrompt;
   deferredInstallPrompt = null;
   $('#homeInstallBtn').hidden = true;
-};
+  $('#installModal').hidden = true;
+  await promptEvent.prompt();
+  await promptEvent.userChoice;
+}
+
+function dismissInstallPrompt() {
+  $('#installModal').hidden = true;
+}
+
+$('#homeInstallBtn').onclick = promptInstall;
+$('#installConfirmBtn').onclick = promptInstall;
+$('#installCloseBtn').onclick = dismissInstallPrompt;
+$('#installDismissBtn').onclick = dismissInstallPrompt;
 
 /* =========================================
    AUDIO & INTERACTION UNLOCK

@@ -1116,6 +1116,25 @@ select.seg { appearance: auto; padding: 8px 12px; color: var(--ink); }
 .modal-stack { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 .modal-narrow { max-width: 340px; text-align: center; }
 .modal-row { display: flex; gap: 10px; }
+.install-popover {
+  position: fixed; z-index: 1200;
+  top: 20px; right: 20px;
+  width: min(360px, calc(100vw - 32px));
+}
+.install-popover-card {
+  padding: 16px; border-radius: 16px;
+  background: var(--card); color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line), 0 12px 36px rgba(0, 0, 0, 0.35);
+  animation: installPopoverIn 0.22s ease-out both;
+}
+.install-popover-card .card-header { align-items: center; }
+.install-popover-card .card-title { font-size: 1rem; }
+.install-popover-card .note { margin: 10px 0 14px; }
+.install-popover-actions { display: flex; justify-content: flex-end; gap: 8px; }
+@keyframes installPopoverIn {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
 .loader-card {
   width: min(100%, 320px); padding: 28px 22px; border-radius: 22px;
   background: var(--card); text-align: center;
@@ -1128,6 +1147,10 @@ select.seg { appearance: auto; padding: 8px 12px; color: var(--ink); }
   border-radius: 50%; animation: joinSpin 0.8s linear infinite;
 }
 @keyframes joinSpin { to { transform: rotate(360deg); } }
+
+@media (max-width: 600px) {
+  .install-popover { top: 12px; right: 12px; width: min(340px, calc(100vw - 24px)); }
+}
 
 .toast {
   position: fixed; left: 50%;
