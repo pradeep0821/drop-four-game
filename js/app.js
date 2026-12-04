@@ -231,10 +231,9 @@ window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredInstallPrompt = e;
   $('#homeInstallBtn').hidden = false;
-  const isDesktopChrome = /Chrome/.test(navigator.userAgent)
-    && !/Edg|OPR|Brave|CriOS|Android|Mobile/.test(navigator.userAgent)
-    && !window.matchMedia('(display-mode: standalone)').matches;
-  if (isDesktopChrome && !sessionStorage.getItem('installPromptDismissed')) {
+  const isBrowserTab = !window.matchMedia('(display-mode: standalone)').matches
+    && !window.matchMedia('(display-mode: fullscreen)').matches;
+  if (isBrowserTab && !sessionStorage.getItem('installPromptDismissed')) {
     $('#installModal').hidden = false;
   }
 });
