@@ -996,7 +996,10 @@ export function mount(container, ctx = {}) {
       });
       conn.on('data', (msg) => {
         if (destroyed || !msg || typeof msg !== 'object') return;
-        if (msg.type === 'flip' && Number.isInteger(msg.index)) {
+        if (msg.type === 'chat' && msg.message && typeof msg.message.text === 'string') {
+          window.dispatchEvent(new CustomEvent('dropfour:chat', { detail: { gameId: 'memory-match', ...msg.message } }));
+          if (conn?.open) { try { conn.send({ type: 'chat', message: msg.message }); } catch {} }
+        } else if (msg.type === 'flip' && Number.isInteger(msg.index)) {
           handleLocalOrHostFlip(msg.index, 1);
         } else if (msg.type === 'rematch') {
           startNewGame();
@@ -1009,6 +1012,13 @@ export function mount(container, ctx = {}) {
         stopTimer();
         render();
       });
+    });
+
+    peer.on('disconnected', () => {
+      if (destroyed || !peer || peer.destroyed) return;
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        try { peer.reconnect(); } catch {}
+      }
     });
 
     peer.on('error', (err) => {
@@ -1061,7 +1071,9 @@ export function mount(container, ctx = {}) {
       });
       conn.on('data', (msg) => {
         if (destroyed || !msg || typeof msg !== 'object') return;
-        if (msg.type === 'state' && msg.state) {
+        if (msg.type === 'chat' && msg.message && typeof msg.message.text === 'string') {
+          window.dispatchEvent(new CustomEvent('dropfour:chat', { detail: { gameId: 'memory-match', ...msg.message } }));
+        } else if (msg.type === 'state' && msg.state) {
           const prevFlippedLen = gameState?.flipped?.length || 0;
           const prevMatchedLen = gameState?.matchedIds?.length || 0;
           gameState = msg.state;
@@ -1090,6 +1102,13 @@ export function mount(container, ctx = {}) {
         stopTimer();
         render();
       });
+    });
+
+    peer.on('disconnected', () => {
+      if (destroyed || !peer || peer.destroyed) return;
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        try { peer.reconnect(); } catch {}
+      }
     });
 
     peer.on('error', (err) => {
@@ -1532,9 +1551,26 @@ export function mount(container, ctx = {}) {
 
   startNewGame();
 
+  function onVisibilityReconnect() {
+    if (destroyed || !peer || peer.destroyed) return;
+    if (document.visibilityState === 'visible' && peer.disconnected) {
+      try { peer.reconnect(); } catch {}
+    }
+  }
+  document.addEventListener('visibilitychange', onVisibilityReconnect);
+
+  function onGameChatSend(event) {
+    if (event.detail?.gameId === 'memory-match' && activeMode === 'online' && conn?.open) {
+      try { conn.send({ type: 'chat', message: event.detail.message }); } catch {}
+    }
+  }
+  window.addEventListener('gamechat:send', onGameChatSend);
+
   return {
     destroy() {
       destroyed = true;
+      window.removeEventListener('gamechat:send', onGameChatSend);
+      document.removeEventListener('visibilitychange', onVisibilityReconnect);
       stopTimer();
       clearMismatchTimer();
       clearTimeout(toastTimeout);

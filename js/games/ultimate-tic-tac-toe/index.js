@@ -632,6 +632,13 @@ export function mount(container, ctx = {}) {
     };
   }
 
+  function onGameChatSend(event) {
+    if (event.detail?.gameId === 'ultimate-tic-tac-toe' && mode === 'online') {
+      sendNet({ type: 'chat', message: event.detail.message });
+    }
+  }
+  window.addEventListener('gamechat:send', onGameChatSend);
+
   function sendNet(payload) {
     if (conn && conn.open) {
       try {
@@ -786,6 +793,10 @@ export function mount(container, ctx = {}) {
 
     conn.on('data', (msg) => {
       if (destroyed || !msg || typeof msg !== 'object') return;
+      if (msg.type === 'chat' && msg.message && typeof msg.message.text === 'string') {
+        window.dispatchEvent(new CustomEvent('dropfour:chat', { detail: { gameId: 'ultimate-tic-tac-toe', ...msg.message } }));
+        return;
+      }
       if (role === 'host') {
         if (msg.type === 'move') {
           if (game.turn === 'O' && game.winner === null) {
@@ -863,6 +874,13 @@ export function mount(container, ctx = {}) {
       bindConnection(incoming, 'host');
     });
 
+    peer.on('disconnected', () => {
+      if (destroyed || !peer || peer.destroyed) return;
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        try { peer.reconnect(); } catch { /* ignore */ }
+      }
+    });
+
     peer.on('error', (err) => {
       if (destroyed) return;
       onlineStatus = `Room error: ${err?.type || 'connection failed'}`;
@@ -901,6 +919,13 @@ export function mount(container, ctx = {}) {
       if (destroyed) return;
       const out = peer.connect(PEER_PREFIX + code, { reliable: true });
       bindConnection(out, 'guest');
+    });
+
+    peer.on('disconnected', () => {
+      if (destroyed || !peer || peer.destroyed) return;
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        try { peer.reconnect(); } catch { /* ignore */ }
+      }
     });
 
     peer.on('error', (err) => {
@@ -1212,6 +1237,14 @@ export function mount(container, ctx = {}) {
   }
 
   container.addEventListener('click', onClick);
+  function onVisibilityReconnect() {
+    if (destroyed || !peer || peer.destroyed) return;
+    if (document.visibilityState === 'visible' && peer.disconnected) {
+      try { peer.reconnect(); } catch { /* ignore */ }
+    }
+  }
+  document.addEventListener('visibilitychange', onVisibilityReconnect);
+
   container.addEventListener('input', onInput);
 
   render();
@@ -1219,6 +1252,8 @@ export function mount(container, ctx = {}) {
   return {
     destroy() {
       destroyed = true;
+      window.removeEventListener('gamechat:send', onGameChatSend);
+      document.removeEventListener('visibilitychange', onVisibilityReconnect);
       clearAllTimers();
       cleanupNetwork();
       container.removeEventListener('click', onClick);

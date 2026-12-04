@@ -28,6 +28,7 @@ import {
 import { ACHIEVEMENTS, getLevelInfo, recordMatchOutcome, recordDailyOutcome, recordArcadeResult } from './progression.js';
 import { createNetworkManager } from './network.js';
 import { ARCADE_GAMES } from './arcadeRegistry.js';
+import { mountGameChat } from './gameChat.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
@@ -58,6 +59,7 @@ let barSig = '';
 let pendingOnlineAck = false;
 let deferredInstallPrompt = null;
 let activeArcadeHandle = null;
+let activeGameChat = null;
 let arcadeFilter = 'all';
 let arcadeSearchQuery = '';
 
@@ -99,7 +101,15 @@ function showView(name, { replace = false } = {}) {
   const focusOnline = name === 'friendsSetup';
   if (focusOnline) name = 'localSetup';
   const prevView = currentView;
+  if (activeGameChat && prevView !== name) {
+    activeGameChat.destroy();
+    activeGameChat = null;
+  }
   currentView = name;
+  if (activeGameChat && name !== 'game' && name !== 'arcadeStage' && name !== 'daily') {
+    activeGameChat.destroy();
+    activeGameChat = null;
+  }
   for (const v of VIEWS) {
     const el = $(`#view-${v}`);
     if (el) el.hidden = v !== name;
@@ -462,6 +472,7 @@ function renderHomeLeaderboard() {
 }
 
 function destroyActiveArcadeGame() {
+  if (activeGameChat) { activeGameChat.destroy(); activeGameChat = null; }
   if (activeArcadeHandle && typeof activeArcadeHandle.destroy === 'function') {
     try { activeArcadeHandle.destroy(); } catch {}
   }
@@ -522,6 +533,9 @@ async function launchArcadeGame(gameId, options = {}) {
       getPeerClass: () => (typeof window.Peer !== 'undefined' ? window.Peer : null),
       initialMode: options.initialMode || null,
       joinCode: options.joinCode || null,
+    });
+    activeGameChat = mountGameChat($('#arcadeGameChat'), gameId, getProfile().name, {
+      onSend: (message) => window.dispatchEvent(new CustomEvent('gamechat:send', { detail: { gameId, message } })),
     });
   } catch (err) {
     console.error('Failed to load arcade game:', gameId, err);
@@ -806,6 +820,9 @@ function getSeatLabel(seat) {
 
 function renderGame() {
   if (!S) return;
+  if (!activeGameChat) activeGameChat = mountGameChat($('#dropFourGameChat'), 'drop-four', getProfile().name, {
+    onSend: (message) => { if (gameMode === 'online') network.sendChat(message); },
+  });
   if (boardKey !== `${S.cols}x${S.rows}`) buildGameBoard(S);
 
   let moved = S.mv > prevMv;
@@ -1063,8 +1080,41 @@ $('#confirmLeaveBtn').onclick = () => {
 /* =========================================
    ONLINE MULTIPLAYER (PeerJS)
    ========================================= */
+const ACTIVE_ROOM_KEY = 'df_active_room_v1';
+
+function saveActiveRoomSession(lobby) {
+  if (!lobby?.roomCode) return;
+  try {
+    sessionStorage.setItem(ACTIVE_ROOM_KEY, JSON.stringify({
+      role: lobby.isHost ? 'host' : 'guest',
+      roomCode: lobby.roomCode,
+      ts: Date.now(),
+    }));
+  } catch {}
+}
+
+function clearActiveRoomSession() {
+  try { sessionStorage.removeItem(ACTIVE_ROOM_KEY); } catch {}
+}
+
+function loadActiveRoomSession() {
+  try {
+    const raw = sessionStorage.getItem(ACTIVE_ROOM_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.roomCode || Date.now() - Number(parsed.ts || 0) > 15 * 60 * 1000) {
+      clearActiveRoomSession();
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 const network = createNetworkManager({
   onLobbyUpdate(lobby) {
+    saveActiveRoomSession(lobby);
     $('#joinLoader').hidden = true;
     showView('lobby');
     $('#lobbyCode').textContent = lobby.roomCode || '····';
@@ -1130,6 +1180,9 @@ const network = createNetworkManager({
     if (currentView !== 'game') showView('game');
     renderGame();
   },
+  onChat(message) {
+    window.dispatchEvent(new CustomEvent('dropfour:chat', { detail: message }));
+  },
   onConnectionState(status) {
     const pill = $('#connPill');
     pill.textContent = status === 'connected' ? '🟢 Connected' : status === 'slow' ? '🟡 Slow' : '🔴 Disconnected';
@@ -1142,6 +1195,7 @@ const network = createNetworkManager({
     if (currentView === 'lobby') showView('friendsSetup');
   },
   onLeft(reason) {
+    clearActiveRoomSession();
     $('#joinLoader').hidden = true;
     if (currentView === 'lobby' || currentView === 'game') {
       if (reason && reason !== 'left') toast('Disconnected from room');
@@ -1149,6 +1203,14 @@ const network = createNetworkManager({
     }
   },
 });
+
+function recoverRoomOnForeground() {
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+  network.ensureConnected();
+}
+document.addEventListener('visibilitychange', recoverRoomOnForeground);
+window.addEventListener('pageshow', recoverRoomOnForeground);
+window.addEventListener('online', recoverRoomOnForeground);
 
 $('#createRoomBtn').onclick = () => {
   const prof = getProfile();
@@ -1182,6 +1244,7 @@ $('#cancelJoinBtn').onclick = () => {
 };
 
 $('#lobbyLeaveBtn').onclick = () => {
+  clearActiveRoomSession();
   network.leaveRoom('left');
   showView('menu');
 };
@@ -1211,6 +1274,7 @@ $('#shareInviteBtn').onclick = () => {
    DAILY DROP
    ========================================= */
 function initDailyView() {
+  if (!activeGameChat) activeGameChat = mountGameChat($('#dailyGameChat'), 'drop-four-daily', getProfile().name);
   const today = getUTCDateString();
   dailyPuzzle = getDailyPuzzle(today);
   const hist = getDailyHistory();
@@ -1680,11 +1744,33 @@ if (params.get('uttt')) {
         profile: 'profile',
         settings: 'settings',
       };
-      if (slugMap[slug]) showView(slugMap[slug]);
+      if (slug === 'lobby') {
+        const saved = loadActiveRoomSession();
+        if (saved?.roomCode) {
+          const prof = getProfile();
+          if (saved.role === 'host') {
+            network.hostRoom({ name: prof.name, avatar: prof.avatar }, { code: saved.roomCode });
+          } else {
+            network.joinRoom(saved.roomCode, { name: prof.name, avatar: prof.avatar });
+          }
+        } else {
+          showView('friendsSetup', { replace: true });
+        }
+      } else if (slugMap[slug]) {
+        showView(slugMap[slug]);
+      } else {
+        showView('menu', { replace: true });
+      }
     }
   } finally {
     suppressHistoryPush = false;
   }
 } else {
-  showView('menu', { replace: true });
+  const saved = loadActiveRoomSession();
+  if (saved?.roomCode && saved.role === 'host') {
+    const prof = getProfile();
+    network.hostRoom({ name: prof.name, avatar: prof.avatar }, { code: saved.roomCode });
+  } else {
+    showView('menu', { replace: true });
+  }
 }

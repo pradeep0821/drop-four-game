@@ -3,8 +3,8 @@
  * Supports offline local gameplay, Daily Drop, and AI matches.
  */
 
-const CACHE_VERSION = 'buildrivo-games-v6';
-const RUNTIME_CACHE = 'buildrivo-games-runtime-v6';
+const CACHE_VERSION = 'buildrivo-games-v8';
+const RUNTIME_CACHE = 'buildrivo-games-runtime-v8';
 
 const CORE_ASSETS = [
   './',
@@ -20,6 +20,7 @@ const CORE_ASSETS = [
   './js/storage.js',
   './js/progression.js',
   './js/network.js',
+  './js/gameChat.js',
   './js/games/word-hunt/engine.js',
   './js/games/word-hunt/index.js',
   './js/games/ultimate-tic-tac-toe/engine.js',
