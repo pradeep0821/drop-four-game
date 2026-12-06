@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6d4aff">
+  <title>404 – Page Not Found | Drop Four</title>
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --h: 265;
+      --bd: #6d4aff;
+      --bd2: #5232d8;
+      --line: hsl(var(--h) 30% 89%);
+      --ink: hsl(var(--h) 40% 14%);
+      --mute: hsl(var(--h) 12% 42%);
+      font-family: Fredoka, system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      color: var(--ink);
+      background: #f7f8fd;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      font-size: 17px;
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+    body::before, body::after {
+      content: "";
+      position: fixed;
+      z-index: -1;
+      width: 580px;
+      height: 580px;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    body::before {
+      top: -260px;
+      right: -220px;
+      background: radial-gradient(circle, var(--bd) 0, transparent 68%);
+      opacity: 0.28;
+    }
+    body::after {
+      bottom: -280px;
+      left: -240px;
+      background: radial-gradient(circle, #ffb703 0, transparent 68%);
+      opacity: 0.26;
+    }
+    main {
+      width: 100%;
+      max-width: 520px;
+      text-align: center;
+    }
+    .card {
+      background: #fff;
+      border-radius: 28px;
+      padding: 36px 28px;
+      box-shadow: 0 0 0 1px var(--line), 0 40px 70px -40px hsl(var(--h) 60% 30% / 0.45);
+    }
+    .discs {
+      display: inline-flex;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .discs span {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+    }
+    .code {
+      font-size: clamp(3.2rem, 12vw, 4.6rem);
+      font-weight: 700;
+      line-height: 1;
+      color: var(--bd);
+      letter-spacing: -0.02em;
+    }
+    h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      margin: 10px 0 8px;
+    }
+    p {
+      color: var(--mute);
+      margin-bottom: 24px;
+    }
+    .btn {
+      display: inline-block;
+      border: 0;
+      border-radius: 18px;
+      padding: 14px 28px;
+      font: 600 1.05rem Fredoka, system-ui, sans-serif;
+      color: #fff;
+      background: var(--bd);
+      text-decoration: none;
+      box-shadow: 0 10px 22px -10px var(--bd);
+      transition: transform 0.2s, background 0.2s;
+    }
+    .btn:hover {
+      background: var(--bd2);
+      transform: translateY(-2px);
+    }
+    :focus-visible {
+      outline: 3px solid var(--bd);
+      outline-offset: 3px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .btn { transition: none; }
+      .btn:hover { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="card">
+      <div class="discs" aria-hidden="true">
+        <span style="background:#ff4d6d"></span>
+        <span style="background:#ffb703"></span>
+        <span style="background:#3a86ff"></span>
+        <span style="background:#12b886"></span>
+      </div>
+      <div class="code">404</div>
+      <h1>That disc missed the board</h1>
+      <p>The page you’re looking for doesn’t exist or may have been moved.</p>
+      <a class="btn" href="./index.html">Back to Drop Four</a>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,4 +1,8 @@
-import { Peer, type DataConnection } from 'peerjs';
+import peerjsPkg, { type DataConnection } from 'peerjs';
+import type { Peer as PeerType } from 'peerjs';
+
+type Peer = PeerType;
+const Peer = (peerjsPkg as unknown as { Peer: typeof PeerType }).Peer ?? (peerjsPkg as unknown as typeof PeerType);
 
 export const MAX_SEEN_REQUEST_IDS = 100;
 export const MOVE_RATE_LIMIT_MS = 120;
@@ -280,3 +284,5 @@ export function createRoomTransport(options: RoomTransportOptions = {}): RoomTra
     destroy,
   };
 }
+
+export * from './wsClient.js';

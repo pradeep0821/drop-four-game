@@ -11,9 +11,14 @@
   },
   "dependencies": {
     "@arcade/db": "*",
+    "@arcade/drop-four": "*",
+    "@arcade/memory-match": "*",
+    "@arcade/protocol": "*",
+    "@arcade/ultimate-tic-tac-toe": "*",
     "@fastify/cors": "^11.4.3",
     "@fastify/helmet": "^13.2.1",
     "@fastify/rate-limit": "^11.3.0",
+    "@fastify/websocket": "^11.3.8",
     "fastify": "^5.12.8",
     "zod": "^4.6.7"
   },

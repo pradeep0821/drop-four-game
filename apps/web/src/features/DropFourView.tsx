@@ -1,10 +1,24 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { COLORS, NAMES, cloneState, newGame, playMove } from '../../../../js/engine.js';
-import { chooseAIMove } from '../../../../js/ai.js';
+import {
+  COLORS,
+  NAMES,
+  appendDropFourMatchHistory,
+  chooseAIMove,
+  cloneState,
+  getDailyPuzzle,
+  getUTCDateString,
+  newGame,
+  playMove,
+  recordDropFourDailyCompletion,
+} from '@arcade/drop-four';
+import { createWsRoomClient, type WsRoomClient } from '@arcade/networking';
+import { createArcadeAudioBridge } from '../lib/arcadeAudio';
+import { getWsBaseUrl, isWsMultiplayerEnabled } from '../lib/featureFlags';
+import { triggerGlobalFx } from '../components/GlobalFX';
 import { useAppStore } from '../stores/appStore';
 
-type GameMode = 'ai' | 'local';
+type GameMode = 'ai' | 'local' | 'daily' | 'online';
 type Difficulty = 'easy' | 'medium' | 'hard';
 
 interface DropFourState {
@@ -27,14 +41,71 @@ export function DropFourView() {
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
   const [state, setState] = useState<DropFourState>(() => newGame(2) as DropFourState);
   const [aiThinking, setAiThinking] = useState(false);
+  const wsEnabled = isWsMultiplayerEnabled();
+  const wsClientRef = useRef<WsRoomClient | null>(null);
+  const [wsRoomCode, setWsRoomCode] = useState<string>('');
+  const [wsJoinInput, setWsJoinInput] = useState<string>('');
+  const [wsSeat, setWsSeat] = useState<number | null>(null);
+  const [wsStatus, setWsStatus] = useState<string>('idle');
+
+  useEffect(() => {
+    return () => {
+      wsClientRef.current?.close();
+      wsClientRef.current = null;
+    };
+  }, []);
+
+  const ensureWsClient = useCallback(() => {
+    if (wsClientRef.current) return wsClientRef.current;
+    const client = createWsRoomClient({
+      wsBaseUrl: getWsBaseUrl(),
+      gameId: 'drop-four',
+      onWelcome: (msg) => {
+        setWsRoomCode(msg.roomCode);
+        setWsSeat(msg.seat);
+        setWsStatus('connected');
+        if (msg.state) setState(msg.state as DropFourState);
+      },
+      onReconnected: (msg) => {
+        setWsRoomCode(msg.roomCode);
+        setWsSeat(msg.seat);
+        setWsStatus('connected');
+        if (msg.state) setState(msg.state as DropFourState);
+      },
+      onState: (msg) => {
+        if (msg.state) setState(msg.state as DropFourState);
+      },
+      onMatchSettled: () => {
+        setWsStatus('settled');
+        triggerGlobalFx('confetti');
+      },
+      onError: (err) => {
+        useAppStore.getState().showToast(err.message);
+      },
+      onClose: () => {
+        setWsStatus('disconnected');
+      },
+    });
+    wsClientRef.current = client;
+    return client;
+  }, []);
 
   const recordGameResult = useAppStore((s) => s.recordGameResult);
   const showToast = useAppStore((s) => s.showToast);
+  const audio = useMemo(() => createArcadeAudioBridge(), []);
 
   const startFreshGame = useCallback(
     (nextMode: GameMode, nextPlayers: number) => {
-      const count = nextMode === 'ai' ? 2 : nextPlayers;
       setAiThinking(false);
+      if (nextMode === 'daily') {
+        const puzzle = getDailyPuzzle(getUTCDateString()) as { board: number[] };
+        const dailyState = newGame(2) as DropFourState;
+        dailyState.g = [...puzzle.board];
+        dailyState.turn = 0;
+        setState(dailyState);
+        return;
+      }
+      const count = nextMode === 'ai' ? 2 : nextPlayers;
       setState(newGame(count) as DropFourState);
     },
     [],
@@ -57,15 +128,28 @@ export function DropFourView() {
         const next = cloneState(prev) as DropFourState;
         const moved = playMove(next, col);
         if (!moved) return prev;
+        audio.drop();
 
         if (next.over) {
           const winner = next.win ? next.g[next.win[0]] : -1;
-          const humanWon = mode === 'ai' ? winner === 0 : winner >= 0;
+          const humanWon = mode === 'ai' || mode === 'daily' ? winner === 0 : winner >= 0;
+          if (humanWon) {
+            audio.win();
+            triggerGlobalFx('confetti');
+          } else if (next.draw) {
+            audio.draw();
+          }
+          const today = getUTCDateString();
           recordGameResult({
             gameId: 'drop-four',
             won: humanWon,
             xp: humanWon ? 30 : 10,
+            dailyKey: mode === 'daily' && humanWon ? `drop-four:${today}` : undefined,
           });
+          appendDropFourMatchHistory({ mode, won: humanWon, moves: next.mv, ts: Date.now() });
+          if (mode === 'daily' && humanWon) {
+            recordDropFourDailyCompletion(today, { solved: true, movesUsed: next.mv });
+          }
           if (next.draw) {
             showToast("It's a draw! +10 XP");
           } else if (winner >= 0) {
@@ -75,7 +159,7 @@ export function DropFourView() {
         return next;
       });
     },
-    [mode, recordGameResult, showToast],
+    [audio, mode, recordGameResult, showToast],
   );
 
   // Trigger AI move on player 1's turn in 'ai' mode
@@ -97,6 +181,11 @@ export function DropFourView() {
 
   const handleCellClick = (col: number) => {
     if (state.over || aiThinking) return;
+    if (mode === 'online') {
+      if (wsSeat !== null && state.turn !== wsSeat) return;
+      wsClientRef.current?.sendMove({ col });
+      return;
+    }
     if (mode === 'ai' && state.turn !== 0) return;
     applyColumnMove(col);
   };
@@ -160,9 +249,73 @@ export function DropFourView() {
           >
             Pass &amp; Play
           </button>
+          <button
+            type="button"
+            className={mode === 'daily' ? 'active' : ''}
+            onClick={() => handleModeChange('daily')}
+          >
+            Daily Drop
+          </button>
+          {wsEnabled ? (
+            <button
+              type="button"
+              className={mode === 'online' ? 'active' : ''}
+              onClick={() => handleModeChange('online')}
+            >
+              Online (WS)
+            </button>
+          ) : null}
         </div>
 
-        {mode === 'ai' ? (
+        {mode === 'online' && wsEnabled ? (
+          <div className="df-seg" role="group" aria-label="Online WebSocket Room">
+            <button
+              type="button"
+              onClick={async () => {
+                const client = ensureWsClient();
+                await client.connect();
+                client.createRoom(playerCount);
+              }}
+            >
+              Create Room
+            </button>
+            <input
+              aria-label="Room Code"
+              value={wsJoinInput}
+              onChange={(e) => setWsJoinInput(e.target.value)}
+              placeholder="CODE"
+              maxLength={6}
+            />
+            <button
+              type="button"
+              onClick={async () => {
+                const client = ensureWsClient();
+                await client.connect();
+                client.joinRoom(wsJoinInput);
+              }}
+            >
+              Join
+            </button>
+            {wsStatus === 'disconnected' && wsRoomCode ? (
+              <button
+                type="button"
+                onClick={async () => {
+                  const client = ensureWsClient();
+                  const sess = client.getSession();
+                  if (sess.reconnectToken) {
+                    await client.connect();
+                    client.reconnect(wsRoomCode, sess.reconnectToken);
+                  }
+                }}
+              >
+                Reconnect
+              </button>
+            ) : null}
+            {wsRoomCode ? <span className="pill">Room: {wsRoomCode}</span> : null}
+          </div>
+        ) : mode === 'daily' ? (
+          <span className="pill">UTC Daily Puzzle ({getUTCDateString()})</span>
+        ) : mode === 'ai' ? (
           <div className="df-seg" role="group" aria-label="AI Difficulty">
             {(['easy', 'medium', 'hard'] as Difficulty[]).map((level) => (
               <button

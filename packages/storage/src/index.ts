@@ -26,6 +26,8 @@ export interface StorageLike {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
+  readonly length?: number;
+  key?: (index: number) => string | null;
 }
 
 export interface LegacyGameData {
@@ -38,6 +40,7 @@ export interface LegacyGameData {
 
 export interface V2Store {
   version: 2;
+  migrationState?: 'in_progress' | 'complete';
   migratedAt: string;
   updatedAt: string;
   profile: Record<string, unknown>;
@@ -78,17 +81,15 @@ function readRaw(key: string, storage?: StorageLike): string | null {
   const target = resolveStorage(storage);
   if (target) {
     try {
-      const val = target.getItem(key);
-      if (val !== null) return val;
+      return target.getItem(key);
     } catch {
-      // Fall back to in-memory map
+      return null;
     }
   }
   return memoryFallback.has(key) ? (memoryFallback.get(key) ?? null) : null;
 }
 
 function writeRaw(key: string, value: string, storage?: StorageLike): boolean {
-  memoryFallback.set(key, value);
   const target = resolveStorage(storage);
   if (target) {
     try {
@@ -98,19 +99,21 @@ function writeRaw(key: string, value: string, storage?: StorageLike): boolean {
       return false;
     }
   }
+  memoryFallback.set(key, value);
   return true;
 }
 
 function removeRaw(key: string, storage?: StorageLike): void {
-  memoryFallback.delete(key);
   const target = resolveStorage(storage);
   if (target) {
     try {
       target.removeItem(key);
+      return;
     } catch {
-      // Ignore storage errors
+      // Fall through to memoryFallback cleanup if needed
     }
   }
+  memoryFallback.delete(key);
 }
 
 function parseJSONSafe<T>(raw: string | null, fallback: T): T {
@@ -138,6 +141,7 @@ function parseBoolFlag(raw: string | null): boolean | null {
 export function createEmptyV2Store(now = new Date().toISOString()): V2Store {
   return {
     version: 2,
+    migrationState: 'complete',
     migratedAt: now,
     updatedAt: now,
     profile: { name: 'Player', avatar: '🔴' },
@@ -178,17 +182,30 @@ function isValidV2Store(value: unknown): value is V2Store {
 
 /**
  * Migrates all legacy v1 localStorage keys into the unified v2 store without losing data.
- * If v2 store already exists, returns it as-is.
+ * Resumes safely if a previous migration was interrupted (`migrationState !== 'complete'`),
+ * and preserves all legacy keys read-only.
  */
 export function migrateLegacyStorageToV2(storage?: StorageLike): V2Store {
   const existingRaw = readRaw(STORAGE_V2_KEY, storage);
   const existing = parseJSONSafe<unknown>(existingRaw, null);
-  if (isValidV2Store(existing)) {
+  if (isValidV2Store(existing) && existing.migrationState !== 'in_progress') {
     return existing;
   }
 
   const now = new Date().toISOString();
-  const store = createEmptyV2Store(now);
+  const base = createEmptyV2Store(now);
+  const store: V2Store = isValidV2Store(existing)
+    ? {
+        ...base,
+        ...existing,
+        profile: { ...base.profile, ...(existing.profile ?? {}) },
+        settings: { ...base.settings, ...(existing.settings ?? {}) },
+        progression: { ...base.progression, ...(existing.progression ?? {}) },
+        legacyGames: { ...base.legacyGames, ...(existing.legacyGames ?? {}) },
+        extraLegacy: { ...(existing.extraLegacy ?? {}) },
+        migrationState: 'in_progress',
+      }
+    : { ...base, migrationState: 'in_progress' };
 
   const profile = parseJSONSafe<Record<string, unknown> | null>(
     readRaw(LEGACY_KEYS.PROFILE, storage),
@@ -314,23 +331,45 @@ export function migrateLegacyStorageToV2(storage?: StorageLike): V2Store {
     store.chat = chat;
   }
 
-  store.legacyGames.wordHuntDaily = parseJSONSafe<unknown>(
-    readRaw(LEGACY_KEYS.WORD_HUNT_DAILY, storage),
-    null
-  );
-  store.legacyGames.memoryMatchBest = parseJSONSafe<unknown>(
-    readRaw(LEGACY_KEYS.MEMORY_MATCH_BEST, storage),
-    null
-  );
-  store.legacyGames.memoryMatchDaily = parseJSONSafe<unknown>(
-    readRaw(LEGACY_KEYS.MEMORY_MATCH_DAILY, storage),
-    null
-  );
-  store.legacyGames.reflexRushState = parseJSONSafe<unknown>(
-    readRaw(LEGACY_KEYS.REFLEX_RUSH_STATE, storage),
-    null
-  );
+  if (!store.legacyGames.wordHuntDaily) {
+    store.legacyGames.wordHuntDaily = parseJSONSafe<unknown>(
+      readRaw(LEGACY_KEYS.WORD_HUNT_DAILY, storage),
+      null
+    );
+  }
+  if (!store.legacyGames.memoryMatchBest) {
+    store.legacyGames.memoryMatchBest = parseJSONSafe<unknown>(
+      readRaw(LEGACY_KEYS.MEMORY_MATCH_BEST, storage),
+      null
+    );
+  }
+  if (!store.legacyGames.memoryMatchDaily) {
+    store.legacyGames.memoryMatchDaily = parseJSONSafe<unknown>(
+      readRaw(LEGACY_KEYS.MEMORY_MATCH_DAILY, storage),
+      null
+    );
+  }
+  if (!store.legacyGames.reflexRushState) {
+    store.legacyGames.reflexRushState = parseJSONSafe<unknown>(
+      readRaw(LEGACY_KEYS.REFLEX_RUSH_STATE, storage),
+      null
+    );
+  }
 
+  // Preserve any additional dynamic dropfour_v1_* keys not enumerated in LEGACY_KEYS
+  const target = resolveStorage(storage);
+  if (target && typeof target.length === 'number' && typeof target.key === 'function') {
+    const known = new Set<string>(Object.values(LEGACY_KEYS));
+    for (let i = 0; i < target.length; i++) {
+      const k = target.key(i);
+      if (k && k.startsWith('dropfour_v1_') && !known.has(k) && !(k in store.extraLegacy)) {
+        const raw = readRaw(k, storage);
+        store.extraLegacy[k] = parseJSONSafe<unknown>(raw, raw);
+      }
+    }
+  }
+
+  store.migrationState = 'complete';
   writeV2Store(store, storage);
   return store;
 }
@@ -378,8 +417,137 @@ export function exportAllData(storage?: StorageLike): string {
  * Deletes the v2 store and all legacy keys from storage.
  */
 export function deleteAllData(storage?: StorageLike): void {
+  const target = resolveStorage(storage);
+  const dynamicKeys: string[] = [];
+  if (target && typeof target.length === 'number' && typeof target.key === 'function') {
+    for (let i = 0; i < target.length; i++) {
+      const k = target.key(i);
+      if (k && k.startsWith('dropfour_v1_')) {
+        dynamicKeys.push(k);
+      }
+    }
+  }
   removeRaw(STORAGE_V2_KEY, storage);
   for (const key of Object.values(LEGACY_KEYS)) {
     removeRaw(key, storage);
   }
+  for (const key of dynamicKeys) {
+    removeRaw(key, storage);
+  }
+}
+
+export interface FriendInput {
+  id?: string;
+  name?: string;
+  avatar?: string;
+  xp?: number;
+  wins?: number;
+  level?: number;
+}
+
+export interface FriendEntry {
+  id: string;
+  name: string;
+  avatar: string;
+  xp: number;
+  wins: number;
+  level: number;
+  addedAt: string;
+}
+
+export interface LeaderboardEntry {
+  id: string;
+  name: string;
+  avatar: string;
+  xp: number;
+  level: number;
+  wins: number;
+  isSelf: boolean;
+  isMe: boolean;
+}
+
+function slugifyFriendId(name: string): string {
+  const base = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 20);
+  return `friend_${base || 'player'}`;
+}
+
+export function addFriendToV2(friend: FriendInput, storage?: StorageLike): FriendEntry[] {
+  if (!friend || typeof friend !== 'object') {
+    throw new Error('Friend must be an object');
+  }
+  const rawName = typeof friend.name === 'string' ? friend.name.trim().slice(0, 24) : '';
+  const rawId = typeof friend.id === 'string' ? friend.id.trim().slice(0, 32) : '';
+  if (!rawId && !rawName) {
+    throw new Error('Friend must have a non-empty id or name');
+  }
+  const id = rawId || slugifyFriendId(rawName);
+  const name = rawName || id;
+  const store = readV2Store(storage);
+  const friends = (Array.isArray(store.friends) ? [...store.friends] : []) as FriendEntry[];
+  const idx = friends.findIndex((f) => f && f.id === id);
+  const entry: FriendEntry = {
+    id,
+    name,
+    avatar: typeof friend.avatar === 'string' && friend.avatar ? friend.avatar : '🦊',
+    xp: Number.isFinite(friend.xp) ? Math.max(0, Math.round(friend.xp!)) : 0,
+    wins: Number.isFinite(friend.wins) ? Math.max(0, Math.round(friend.wins!)) : 0,
+    level: Number.isFinite(friend.level) ? Math.max(1, Math.round(friend.level!)) : 1,
+    addedAt: idx >= 0 && friends[idx]?.addedAt ? friends[idx].addedAt : new Date().toISOString(),
+  };
+  if (idx >= 0) friends[idx] = entry;
+  else friends.push(entry);
+  store.friends = friends;
+  writeV2Store(store, storage);
+  return friends;
+}
+
+export function removeFriendFromV2(id: string, storage?: StorageLike): FriendEntry[] {
+  const store = readV2Store(storage);
+  const friends = (Array.isArray(store.friends) ? store.friends : []) as FriendEntry[];
+  const next = friends.filter((f) => f && f.id !== id.trim());
+  store.friends = next;
+  writeV2Store(store, storage);
+  return next;
+}
+
+export function getLocalLeaderboardFromV2(storage?: StorageLike): LeaderboardEntry[] {
+  const store = readV2Store(storage);
+  const profile = store.profile as Record<string, unknown>;
+  const stats = store.stats as Record<string, unknown>;
+  const prog = store.progression as Record<string, unknown>;
+  const friends = (Array.isArray(store.friends) ? store.friends : []) as FriendEntry[];
+
+  const selfXp = typeof prog.xp === 'number' ? prog.xp : 0;
+  const selfLevel = typeof prog.level === 'number' ? prog.level : Math.max(1, Math.floor(selfXp / 100) + 1);
+  const selfWins = typeof stats.wins === 'number' ? stats.wins : 0;
+
+  const entries: LeaderboardEntry[] = [
+    {
+      id: typeof profile.id === 'string' && profile.id ? profile.id : 'self',
+      name: typeof profile.name === 'string' && profile.name ? profile.name : 'Guest Player',
+      avatar: typeof profile.avatar === 'string' && profile.avatar ? profile.avatar : '🎮',
+      xp: selfXp,
+      level: selfLevel,
+      wins: selfWins,
+      isSelf: true,
+      isMe: true,
+    },
+    ...friends.map((f) => ({
+      id: f.id,
+      name: f.name || f.id,
+      avatar: f.avatar || '🦊',
+      xp: f.xp ?? 0,
+      level: Math.max(1, f.level ?? 1),
+      wins: f.wins ?? 0,
+      isSelf: false,
+      isMe: false,
+    })),
+  ];
+
+  entries.sort((a, b) => b.xp - a.xp || b.wins - a.wins || a.name.localeCompare(b.name));
+  return entries;
 }

@@ -18,6 +18,7 @@ export interface ArcadeGameMeta {
   native?: boolean;
   route: string;
   load?: () => Promise<LegacyGameModule>;
+  loadLegacy?: () => Promise<LegacyGameModule>;
 }
 
 export const ARCADE_GAMES: readonly ArcadeGameMeta[] = [
@@ -43,7 +44,8 @@ export const ARCADE_GAMES: readonly ArcadeGameMeta[] = [
     description: 'Swipe or tap to uncover hidden words across 8 themed grids.',
     hasDaily: true,
     route: '/games/word-hunt',
-    load: () => import('../../../../js/games/word-hunt/index.js') as Promise<LegacyGameModule>,
+    load: () => import('@arcade/word-hunt') as Promise<LegacyGameModule>,
+    loadLegacy: () => import('../../../../js/games/word-hunt/index.js') as Promise<LegacyGameModule>,
   },
   {
     id: 'ultimate-tic-tac-toe',
@@ -55,7 +57,8 @@ export const ARCADE_GAMES: readonly ArcadeGameMeta[] = [
     description: 'Nine nested boards where every move dictates your opponent’s next battleground.',
     hasDaily: false,
     route: '/games/ultimate-tic-tac-toe',
-    load: () =>
+    load: () => import('@arcade/ultimate-tic-tac-toe') as Promise<LegacyGameModule>,
+    loadLegacy: () =>
       import('../../../../js/games/ultimate-tic-tac-toe/index.js') as Promise<LegacyGameModule>,
   },
   {
@@ -68,7 +71,8 @@ export const ARCADE_GAMES: readonly ArcadeGameMeta[] = [
     description: 'Test your millisecond reaction speed across 5 rounds with false-start detection.',
     hasDaily: true,
     route: '/games/reflex-rush',
-    load: () => import('../../../../js/games/reflex-rush/index.js') as Promise<LegacyGameModule>,
+    load: () => import('@arcade/reflex-rush') as Promise<LegacyGameModule>,
+    loadLegacy: () => import('../../../../js/games/reflex-rush/index.js') as Promise<LegacyGameModule>,
   },
   {
     id: 'memory-match',
@@ -80,7 +84,8 @@ export const ARCADE_GAMES: readonly ArcadeGameMeta[] = [
     description: 'Flip cards, build streaks, and duel friends locally or online.',
     hasDaily: true,
     route: '/games/memory-match',
-    load: () => import('../../../../js/games/memory-match/index.js') as Promise<LegacyGameModule>,
+    load: () => import('@arcade/memory-match') as Promise<LegacyGameModule>,
+    loadLegacy: () => import('../../../../js/games/memory-match/index.js') as Promise<LegacyGameModule>,
   },
 ];
 

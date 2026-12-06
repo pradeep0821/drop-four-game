@@ -60,6 +60,33 @@ export type RoomPlayerMeta = z.infer<typeof RoomPlayerMetaSchema>;
 
 export const RoomMessageSchema = z.discriminatedUnion('type', [
   z.object({
+    type: z.literal('create_room'),
+    gameId: z.enum(['drop-four', 'memory-match', 'ultimate-tic-tac-toe']),
+    playerCount: z.number().int().min(2).max(4).optional(),
+    requestId: z.string().min(1).optional(),
+  }),
+  z.object({
+    type: z.literal('join_room'),
+    roomCode: z.string().trim().min(4).max(16),
+    requestId: z.string().min(1).optional(),
+  }),
+  z.object({
+    type: z.literal('reconnect'),
+    roomCode: z.string().trim().min(4).max(16),
+    reconnectToken: z.string().min(10),
+    requestId: z.string().min(1).optional(),
+  }),
+  z.object({
+    type: z.literal('reconnected'),
+    roomCode: z.string(),
+    seat: z.number().int().min(0),
+    epoch: z.number().int().min(0),
+    state: z.unknown(),
+    players: z.array(RoomPlayerMetaSchema),
+    reconnectToken: z.string(),
+    requestId: z.string().min(1).optional(),
+  }),
+  z.object({
     type: z.literal('hello'),
     name: z.string().trim().min(1).max(24),
     avatar: z.string().trim().max(8).optional(),
@@ -72,13 +99,24 @@ export const RoomMessageSchema = z.discriminatedUnion('type', [
     players: z.array(RoomPlayerMetaSchema),
     state: z.unknown().optional(),
     roomCode: z.string().optional(),
+    reconnectToken: z.string().optional(),
+    epoch: z.number().int().min(0).optional(),
     requestId: z.string().min(1).optional(),
   }),
   z.object({
     type: z.literal('move'),
     col: z.number().int().min(0).optional(),
+    boardIdx: z.number().int().min(0).max(8).optional(),
+    cellIdx: z.number().int().min(0).max(8).optional(),
+    cardIdx: z.number().int().min(0).optional(),
     payload: z.unknown().optional(),
     mv: z.number().int().min(0).optional(),
+    seq: z.number().int().min(0).optional(),
+    requestId: z.string().min(1).optional(),
+  }),
+  z.object({
+    type: z.literal('ack'),
+    seq: z.number().int().min(0),
     requestId: z.string().min(1).optional(),
   }),
   z.object({
@@ -86,6 +124,13 @@ export const RoomMessageSchema = z.discriminatedUnion('type', [
     state: z.unknown(),
     players: z.array(RoomPlayerMetaSchema).optional(),
     seq: z.number().int().min(0).optional(),
+    requestId: z.string().min(1).optional(),
+  }),
+  z.object({
+    type: z.literal('match_settled'),
+    matchId: z.string().uuid(),
+    winnerSeat: z.number().int().min(0).nullable(),
+    xpAwarded: z.record(z.string(), z.number().int().nonnegative()),
     requestId: z.string().min(1).optional(),
   }),
   z.object({

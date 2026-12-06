@@ -10,7 +10,7 @@ export default defineConfig({
       includeAssets: ['icons/icon.svg', 'icons/icon-maskable.svg'],
       workbox: {
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/(?:privacy|terms)\.html$/],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm}'],
       },
       manifest: {
@@ -22,8 +22,8 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         display_override: ['standalone', 'minimal-ui'],
-        background_color: '#12082e',
-        theme_color: '#12082e',
+        background_color: '#0B0D10',
+        theme_color: '#0B0D10',
         orientation: 'any',
         categories: ['games', 'entertainment'],
         icons: [
@@ -46,6 +46,22 @@ export default defineConfig({
   server: {
     fs: {
       allow: ['../..'],
+    },
+    proxy: {
+      '/api': 'http://127.0.0.1:3000',
+      '/ws': {
+        target: 'ws://127.0.0.1:3000',
+        ws: true,
+      },
+    },
+  },
+  preview: {
+    proxy: {
+      '/api': 'http://127.0.0.1:3000',
+      '/ws': {
+        target: 'ws://127.0.0.1:3000',
+        ws: true,
+      },
     },
   },
 });

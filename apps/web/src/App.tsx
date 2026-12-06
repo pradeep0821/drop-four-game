@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import {
   createBrowserRouter,
   Navigate,
@@ -16,6 +16,13 @@ import { HomeView } from './features/HomeView';
 import { LeaderboardView } from './features/LeaderboardView';
 import { ProfileView } from './features/ProfileView';
 import { SettingsView } from './features/SettingsView';
+
+const LazyThreeReference = lazy(() =>
+  import('./refs/ThreeReference').then((m) => ({ default: m.ThreeReference })),
+);
+const LazyPhaserReference = lazy(() =>
+  import('./refs/PhaserReference').then((m) => ({ default: m.PhaserReference })),
+);
 
 const LEGACY_HASH_MAP: Record<string, string> = {
   '#/': '/',
@@ -115,6 +122,22 @@ export const routeConfig = [
       { path: 'leaderboard', element: <LeaderboardView /> },
       { path: 'profile', element: <ProfileView /> },
       { path: 'settings', element: <SettingsView /> },
+      {
+        path: 'refs/three',
+        element: (
+          <Suspense fallback={<div className="card">Loading Three.js reference…</div>}>
+            <LazyThreeReference />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'refs/phaser',
+        element: (
+          <Suspense fallback={<div className="card">Loading Phaser reference…</div>}>
+            <LazyPhaserReference />
+          </Suspense>
+        ),
+      },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
