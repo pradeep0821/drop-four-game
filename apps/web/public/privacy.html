@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6d4aff">
+  <title>Privacy Policy – Drop Four</title>
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --h: 265;
+      --bd: #6d4aff;
+      --bd2: #5232d8;
+      --soft: hsl(var(--h) 90% 96%);
+      --line: hsl(var(--h) 30% 89%);
+      --ink: hsl(var(--h) 40% 14%);
+      --mute: hsl(var(--h) 12% 42%);
+      font-family: Fredoka, system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; }
+    body {
+      min-height: 100vh;
+      color: var(--ink);
+      background: #f7f8fd;
+      padding: 28px 18px 48px;
+      font-size: 16.5px;
+      line-height: 1.6;
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 1.35rem;
+    }
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 28px;
+      padding: 30px 26px;
+      box-shadow: 0 0 0 1px var(--line), 0 32px 60px -40px hsl(var(--h) 60% 30% / 0.4);
+    }
+    .notice {
+      background: #fff8e6;
+      border: 1.5px solid #ffd166;
+      color: #6b4c00;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 22px;
+      font-size: 0.95rem;
+    }
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .updated {
+      color: var(--mute);
+      font-size: 0.92rem;
+      margin-bottom: 22px;
+    }
+    h2 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin: 22px 0 8px;
+      color: var(--bd2);
+    }
+    p, ul {
+      color: var(--ink);
+      margin-bottom: 12px;
+    }
+    ul {
+      padding-left: 22px;
+    }
+    li {
+      margin-bottom: 6px;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+    .btn {
+      display: inline-block;
+      border: 0;
+      border-radius: 16px;
+      padding: 12px 20px;
+      font: 600 1rem Fredoka, system-ui, sans-serif;
+      cursor: pointer;
+      text-decoration: none;
+      color: #fff;
+      background: var(--bd);
+    }
+    .btn.alt {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 0 0 2px var(--line);
+    }
+    .btn.danger {
+      background: #ff4d6d;
+    }
+    .status {
+      margin-top: 10px;
+      font-size: 0.95rem;
+      color: #12805c;
+      font-weight: 500;
+    }
+    footer {
+      text-align: center;
+      margin-top: 20px;
+      color: var(--mute);
+      font-size: 0.92rem;
+    }
+    footer a {
+      color: var(--bd);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    :focus-visible {
+      outline: 3px solid var(--bd);
+      outline-offset: 3px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <a class="brand" href="./index.html">
+        <img src="./icons/icon.svg" alt="" width="34" height="34">
+        <span>Drop Four</span>
+      </a>
+      <a class="btn alt" href="./index.html">Back to Game</a>
+    </header>
+
+    <article class="card">
+      <div class="notice" role="note">
+        <strong>Template Notice:</strong> This Privacy Policy is a starter template provided for convenience and must be reviewed and customized by qualified legal counsel before commercial launch.
+      </div>
+
+      <h1>Privacy Policy</h1>
+      <p class="updated">Template Version · Effective Date: [Insert Date]</p>
+
+      <p>
+        Drop Four is designed to be played without creating an account. We respect your privacy and minimize data handling to what is strictly necessary to run the game in your browser.
+      </p>
+
+      <h2>1. No Personal Data Collection</h2>
+      <p>
+        Drop Four does not require registration, email addresses, passwords, or user profiles. We do not sell, rent, or trade personal information, and we do not run third-party advertising trackers.
+      </p>
+
+      <h2>2. Local Storage Only</h2>
+      <p>
+        Your game preferences and progress are stored locally on your device using your browser’s <code>localStorage</code> and Service Worker cache. This includes:
+      </p>
+      <ul>
+        <li>Audio, music, volume, haptics, theme, and reduced-motion preferences</li>
+        <li>Local win/loss statistics, XP/level progression, unlocked achievements, and Daily Drop streaks</li>
+        <li>Your optional analytics consent choice</li>
+      </ul>
+      <p>
+        This data never leaves your device unless you explicitly opt in to optional analytics (if configured).
+      </p>
+
+      <h2>3. Optional Analytics Consent</h2>
+      <p>
+        If optional, privacy-friendly analytics are enabled by the site operator, they are strictly opt-in. No analytics events are recorded unless you grant consent, and you can revoke consent at any time in Settings.
+      </p>
+
+      <h2>4. Online Multiplayer (Peer-to-Peer)</h2>
+      <p>
+        Online rooms use PeerJS / WebRTC to connect players directly via temporary room codes. Signaling servers are used only to establish the peer-to-peer connection; gameplay moves are exchanged directly between connected players and are not stored by Drop Four.
+      </p>
+
+      <h2>5. How to Delete All Local Data</h2>
+      <p>
+        You can delete all Drop Four data stored on your device at any time by clearing your browser’s site data for this domain, using the reset option in the game’s Settings, or clicking the button below:
+      </p>
+
+      <div class="actions">
+        <button type="button" class="btn danger" id="clearDataBtn">Delete All Local Data</button>
+        <a class="btn alt" href="./terms.html">Terms of Service</a>
+      </div>
+      <p class="status" id="clearStatus" role="status" aria-live="polite" hidden></p>
+    </article>
+
+    <footer>
+      <a href="./index.html">Drop Four</a> · <a href="./terms.html">Terms of Service</a>
+    </footer>
+  </main>
+
+  <script>
+    document.getElementById('clearDataBtn').addEventListener('click', () => {
+      try {
+        const keys = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith('df-')) keys.push(k);
+        }
+        keys.forEach((k) => localStorage.removeItem(k));
+        const status = document.getElementById('clearStatus');
+        status.textContent = 'All local Drop Four data has been removed from this browser.';
+        status.hidden = false;
+      } catch {
+        const status = document.getElementById('clearStatus');
+        status.textContent = 'Unable to access browser storage. Please clear site data in your browser settings.';
+        status.hidden = false;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -361,13 +361,21 @@ export function getFriends() {
  * @param {{ id: string, name: string, avatar?: string, xp?: number, wins?: number }} friend
  */
 export function addFriend(friend) {
-  if (!friend || typeof friend !== 'object' || typeof friend.id !== 'string' || !friend.id.trim()) {
-    throw new Error('Friend must have a non-empty id');
+  if (!friend || typeof friend !== 'object') {
+    throw new Error('Friend must be an object');
   }
-  const id = friend.id.trim().slice(0, 32);
-  const name = typeof friend.name === 'string' && friend.name.trim()
-    ? friend.name.trim().slice(0, 24)
-    : id;
+  const rawName = typeof friend.name === 'string' ? friend.name.trim().slice(0, 24) : '';
+  const rawId = typeof friend.id === 'string' ? friend.id.trim().slice(0, 32) : '';
+  if (!rawId && !rawName) {
+    throw new Error('Friend must have a non-empty id or name');
+  }
+  const derivedSlug = rawName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 20);
+  const id = rawId || `friend_${derivedSlug || 'player'}`;
+  const name = rawName || id;
   const avatar = AVATARS.includes(friend.avatar) ? friend.avatar : AVATARS[1];
 
   const friends = getFriends();
@@ -416,7 +424,8 @@ export function getLocalLeaderboard() {
       xp: prog.xp,
       level: prog.level,
       wins: stats.wins,
-      isSelf: true
+      isSelf: true,
+      isMe: true
     },
     ...friends.map(f => ({
       id: f.id,
@@ -425,7 +434,8 @@ export function getLocalLeaderboard() {
       xp: toNonNegInt(f.xp, 0),
       level: Math.max(1, toNonNegInt(f.level, 1)),
       wins: toNonNegInt(f.wins, 0),
-      isSelf: false
+      isSelf: false,
+      isMe: false
     }))
   ];
 
