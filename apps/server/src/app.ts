@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
@@ -443,6 +445,43 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
       options: { maxPayload: 16 * 1024 },
     });
     await app.register(createRoomsPlugin(repo, env, signing, roomManager));
+  }
+
+  const webDistDir = path.resolve(process.cwd(), 'apps/web/dist');
+  if (fs.existsSync(path.join(webDistDir, 'index.html'))) {
+    const mimeTypes: Record<string, string> = {
+      '.html': 'text/html; charset=utf-8',
+      '.js': 'application/javascript; charset=utf-8',
+      '.css': 'text/css; charset=utf-8',
+      '.json': 'application/json; charset=utf-8',
+      '.webmanifest': 'application/manifest+json; charset=utf-8',
+      '.svg': 'image/svg+xml',
+      '.png': 'image/png',
+      '.ico': 'image/x-icon',
+    };
+    app.setNotFoundHandler(async (request, reply) => {
+      const urlPath = request.url.split('?')[0];
+      if (urlPath.startsWith('/api/') || urlPath.startsWith('/ws/')) {
+        return reply.code(404).send({ error: 'NOT_FOUND', message: 'Route not found' });
+      }
+      const relPath = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
+      const candidate = path.resolve(webDistDir, relPath);
+      const filePath =
+        candidate.startsWith(webDistDir + path.sep) &&
+        fs.existsSync(candidate) &&
+        fs.statSync(candidate).isFile()
+          ? candidate
+          : path.join(webDistDir, 'index.html');
+      const ext = path.extname(filePath);
+      if (path.basename(filePath) === 'sw.js' || ext === '.html') {
+        reply.header('Cache-Control', 'no-cache');
+      } else if (urlPath.startsWith('/assets/')) {
+        reply.header('Cache-Control', 'public, max-age=31536000, immutable');
+      }
+      return reply
+        .type(mimeTypes[ext] ?? 'application/octet-stream')
+        .send(fs.createReadStream(filePath));
+    });
   }
 
   app.addHook('onClose', async () => {
