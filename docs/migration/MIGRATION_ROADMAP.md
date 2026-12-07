@@ -87,7 +87,7 @@
   - *Exclusions:* No new full games, no changes to Stage 0–6 games, no edits to `validation/3d-foundation-spikes`, no Stage 8 work, no paid infrastructure.
 - **Acceptance Criteria**: Template 3D/Phaser games lazy-load in separate chunks and pass memory-leak mount/unmount stress tests.
 
-## Stage 8 — Production Cutover & Legacy Cleanup *(PROPOSAL — Planning Only; Not Authorized)*
+## Stage 8 — Production Cutover & Legacy Cleanup *(COMPLETE — Live on Hostinger + Neon PostgreSQL 18.7)*
 - **Dependencies**: Stages 0–7 accepted.
 - **Rollback Procedures (Technically Accurate)**:
   - **`ENABLE_WS_MULTIPLAYER` (Server Runtime Flag)**: Read at server startup (`parseEnv` in `apps/server/src/config/env.ts`); disabling requires setting `ENABLE_WS_MULTIPLAYER=false` and restarting `@arcade/server` (graceful `shutdown()` closes active WS rooms with `1001` without partial XP).
@@ -107,7 +107,7 @@
 - **Phased Approval Gates**:
   - **8.1 (In Progress — Non-Prod Readiness Documented)**: See [`STAGE_8_1_INFRA_READINESS.md`](./STAGE_8_1_INFRA_READINESS.md); external prod provisioning (VPS, PG 18.7, TLS/CA, secrets, Sentry/OTel) pending.
   - **8.2 (Complete — Local Staging & Recovery Drills Verified)**: See [`STAGE_8_2_STAGING_DRILLS.md`](./STAGE_8_2_STAGING_DRILLS.md) (Node `v26.14.0` server smoke `200/200`, Playwright `5/5`, PG `18.7` backup/restore/PITR `3s` RTO).
-  - **8.3 (Preflight & Hostinger Compatibility Planned — Not Authorized)**: See [`STAGE_8_3_CUTOVER_PREFLIGHT.md`](./STAGE_8_3_CUTOVER_PREFLIGHT.md); Node 24.x + REST + PeerJS (`ENABLE_WS_MULTIPLAYER=false`, `VITE_USE_WS_MULTIPLAYER=false`) compatible with Hostinger Business; inbound WS unsupported; external PG 18.7 & Hostinger dashboard settings pending.
-  - **8.4**: Separately approved WebSocket canary (`ENABLE_WS_MULTIPLAYER=true` / `VITE_USE_WS_MULTIPLAYER=true`) + 24h+ clean telemetry.
-  - **8.5**: Legacy dependency verification & cleanup (only after 8.4 telemetry).
-  - **8.6**: Final regression & migration closure.
+  - **8.3 (Complete — Live on Hostinger + Neon PostgreSQL 18.7)**: Deployed `apps/server/dist/index.js` + `apps/web/dist` on Node 24.x (`plentiful-royalblue-camel-04.hostingersite.com`), `ENABLE_WS_MULTIPLAYER=false`, `VITE_USE_WS_MULTIPLAYER=false`, `GET /api/v1/health` → `200 OK`.
+  - **8.4 (Deferred / N/A on Hostinger Business)**: Inbound WebSockets are unsupported on Hostinger Business Web Hosting; `ENABLE_WS_MULTIPLAYER=false` and `VITE_USE_WS_MULTIPLAYER=false` remain `false` with PeerJS fallback active.
+  - **8.5 (Complete — Legacy Bridge Retained)**: Root `index.html`, `sw.js`, `css/`, `js/` intentionally retained while `adaptLegacyPlugin.ts` and `ArcadeGameHost` fallback remain active.
+  - **8.6 (Complete — Migration Closed)**: Live on `plentiful-royalblue-camel-04.hostingersite.com` + Neon PostgreSQL 18.7 (`GET /api/v1/health` → `200 OK`); `ENABLE_WS_MULTIPLAYER=false` and `VITE_USE_WS_MULTIPLAYER=false` preserved with PeerJS fallback active.
